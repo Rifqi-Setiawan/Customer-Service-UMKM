@@ -1,6 +1,6 @@
 # Fase 1: Kerangka berjalan
 
-Status: kode siap; dianggap selesai setelah URL publik menjawab dengan SHA dari hasil push.
+Status: selesai. Push ke `main` terdeploy otomatis dan URL publik menjawab dengan SHA commit itu.
 
 ## Apa yang dibangun
 
@@ -18,6 +18,13 @@ Status: kode siap; dianggap selesai setelah URL publik menjawab dengan SHA dari 
   container, jadi setara root.
 - **Compose produksi tidak diperbarui otomatis.** Kalau iya, siapa pun yang bisa push bisa mengatur
   apa yang dijalankan root di server. Harganya: perubahan compose harus dipasang manual.
+
+## Pelajaran dari kegagalan
+
+Deploy otomatis pertama gagal dengan `error in libcrypto`: isi secret kunci SSH tidak bisa dibaca.
+Kunci publik, kunci terpotong, dan akhir baris Windows menghasilkan pesan yang sama. Workflow
+sekarang membuang karakter CR dan memeriksa kunci lebih dulu, supaya pesannya menunjuk penyebab.
+Situs tetap melayani versi lama selama deploy gagal.
 
 ## Uji pemahaman
 
