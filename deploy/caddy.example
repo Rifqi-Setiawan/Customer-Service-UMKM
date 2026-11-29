@@ -1,0 +1,5 @@
+# Ganti <domain>. Asumsinya Caddy berjalan di host network dan punya snippet security_headers.
+<domain> {
+	import security_headers
+	reverse_proxy 127.0.0.1:3180
+}

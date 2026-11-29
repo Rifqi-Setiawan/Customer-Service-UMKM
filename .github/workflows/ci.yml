@@ -26,6 +26,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm audit --audit-level high
+      - run: bash deploy/deploy.test.sh
+      - run: shellcheck deploy/*.sh
 
   secrets:
     runs-on: ubuntu-latest
