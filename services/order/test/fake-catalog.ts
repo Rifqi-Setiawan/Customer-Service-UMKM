@@ -29,8 +29,12 @@ export class FakeCatalog implements CatalogGateway {
     });
   }
 
+  /** Pesanan yang membuat catalog melempar error tak terduga. */
+  explodeFor = new Set<string>();
+
   reserve(request: ReserveRequest): Promise<ReserveResponse['outcome']> {
     this.reserveCalls += 1;
+    if (this.explodeFor.has(request.orderId)) return Promise.reject(new Error('unexpected'));
     if (this.mode === 'down') return Promise.reject(new CatalogUnavailable('down'));
     if (this.outcome === 'reserved') this.reservations.set(request.orderId, request);
     if (this.mode === 'lose-response') return Promise.reject(new CatalogUnavailable('timeout'));

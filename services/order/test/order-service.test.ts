@@ -120,6 +120,21 @@ describe('confirmation saga', () => {
     expect(await events()).toContain('order.rejected');
   });
 
+  it('keeps recovering other orders when one of them fails unexpectedly', async () => {
+    const broken = await draft();
+    const healthy = await draft();
+    catalog.mode = 'down';
+    await service().confirm(broken, 'buyer-1', 'Sari');
+    await service().confirm(healthy, 'buyer-1', 'Sari');
+    catalog.mode = 'ok';
+    catalog.explodeFor.add(broken);
+    advance(10);
+    await service().recoverReservations();
+    await expect(service().get(healthy, 'buyer-1')).resolves.toMatchObject({
+      status: 'awaiting_payment',
+    });
+  });
+
   it('leaves a fresh reservation alone', async () => {
     const id = await draft();
     catalog.mode = 'down';

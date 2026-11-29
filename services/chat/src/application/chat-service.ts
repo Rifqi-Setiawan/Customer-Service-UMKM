@@ -118,8 +118,7 @@ export function createChatService(deps: {
       return reply;
     },
 
-    listForSeller: () => repository.listRecent(),
-
+    listForSeller: (buyerId?: string) => repository.listRecent(buyerId),
     async messagesForSeller(conversationId: string): Promise<ChatMessage[]> {
       if (!(await repository.find(conversationId))) {
         throw new ChatError('CONVERSATION_NOT_FOUND', 'Percakapan tidak ada');

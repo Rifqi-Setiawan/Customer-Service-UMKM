@@ -143,11 +143,13 @@ export function postgresChatRepository(pool: Pool): ChatRepository {
             .rowCount ?? 0
         );
       }),
-    async listRecent() {
+    async listRecent(buyerId) {
       const r = await pool.query<ConversationRow>(
         `SELECT c.*, (SELECT content FROM messages m WHERE m.conversation_id = c.id
            ORDER BY seq DESC LIMIT 1) AS last_message
-         FROM conversations c ORDER BY (c.mode = 'human') DESC, c.updated_at DESC LIMIT 100`,
+                  FROM conversations c WHERE $1::text IS NULL OR c.buyer_id = $1
+         ORDER BY (c.mode = 'human') DESC, c.updated_at DESC LIMIT 100`,
+        [buyerId ?? null],
       );
       return r.rows.map((row) => ({
         ...toConversation(row),

@@ -6,6 +6,7 @@ import {
   setModeSchema,
 } from '@toko/contracts';
 import { AppError } from '@toko/platform';
+import type { ServerResponse } from 'node:http';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AuthService } from '../../application/auth-service.js';
@@ -29,6 +30,7 @@ export function registerSellerRoutes(
   up: Upstreams,
   auth: AuthService,
   secureCookies: boolean,
+  track: (response: ServerResponse) => void,
 ): void {
   const startSession = (reply: FastifyReply, token: string) =>
     reply.setCookie(SESSION_COOKIE, token, {
@@ -129,7 +131,13 @@ export function registerSellerRoutes(
 
     /** Percakapan yang boleh dilihat: semua untuk pemilik, milik browser ini untuk demo. */
     async function conversations(request: FastifyRequest) {
-      const res = await up.chat.call({ path: '/seller/conversations' });
+      // Demo hanya melihat percakapan miliknya; disaring di chat supaya tidak tergeser batas daftar.
+      const own =
+        request.seller?.role === 'owner'
+          ? ''
+          : `?buyerId=${encodeURIComponent(request.seller?.buyerId ?? '-')}`;
+      const res = await up.chat.call({ path: `/seller/conversations${own}` });
+      if (!res.ok) throw new AppError('UPSTREAM_ERROR', 'Chat sedang tidak bisa dimuat', 502);
       const list = z
         .array(z.object({ id: z.string(), buyerId: z.string() }).loose())
         .parse(await res.json());
@@ -176,7 +184,7 @@ export function registerSellerRoutes(
       const response = owner
         ? await up.chat.call({ path: '/seller/events', timeoutMs: 0 })
         : await up.chat.call({ path: '/events', buyerId: buyerId ?? '', timeoutMs: 0 });
-      pipe(reply, response);
+      pipe(reply, response, track);
       return reply;
     });
     done();

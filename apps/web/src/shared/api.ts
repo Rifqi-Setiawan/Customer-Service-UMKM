@@ -65,6 +65,7 @@ export async function sendChat(
     chunk:
       | { type: 'message'; message: ChatMessage }
       | { type: 'delta'; text: string }
+      | { type: 'error'; message: string }
       | { type: 'done' },
   ) => void,
 ): Promise<void> {

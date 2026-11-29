@@ -55,6 +55,7 @@ export function BuyerPage() {
     try {
       await sendChat(trimmed, (chunk) => {
         if (chunk.type === 'delta') setStreaming((s) => (s ?? '') + chunk.text);
+        if (chunk.type === 'error') setError(chunk.message);
         if (chunk.type === 'message') {
           if (chunk.message.role !== 'buyer') setStreaming(null);
           add(chunk.message);

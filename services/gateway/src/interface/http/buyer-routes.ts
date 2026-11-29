@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import type { ServerResponse } from 'node:http';
 import { isoDateSchema } from '@toko/contracts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -54,6 +55,7 @@ export function registerBuyerRoutes(
   app: FastifyInstance,
   up: Upstreams,
   secureCookies: boolean,
+  track: (response: ServerResponse) => void,
 ): void {
   const buyer = (request: FastifyRequest, reply: FastifyReply) =>
     buyerIdOf(request, reply, secureCookies);
@@ -83,17 +85,16 @@ export function registerBuyerRoutes(
       timeoutMs: 0,
     });
     if (!response.ok) return relay(reply, response);
-    pipe(reply, response);
+    pipe(reply, response, track);
     return reply;
   });
-
   app.get('/api/chat/events', async (request, reply) => {
     const response = await up.chat.call({
       path: '/events',
       buyerId: buyer(request, reply),
       timeoutMs: 0,
     });
-    pipe(reply, response);
+    pipe(reply, response, track);
     return reply;
   });
 

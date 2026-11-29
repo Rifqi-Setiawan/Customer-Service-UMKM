@@ -32,6 +32,6 @@ export interface ChatRepository {
   ): Promise<void>;
   /** Menulis pesan hanya bila event belum pernah diproses. false bila duplikat. */
   addMessageOnce(eventId: string, message: StoredMessage): Promise<boolean>;
-  listRecent(): Promise<(StoredConversation & { lastMessage: string | null })[]>;
+  listRecent(buyerId?: string): Promise<(StoredConversation & { lastMessage: string | null })[]>;
   deleteIdleBefore(before: Date): Promise<number>;
 }

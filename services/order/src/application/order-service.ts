@@ -18,9 +18,10 @@ export function createOrderService(deps: {
   repository: OrderRepository;
   catalog: CatalogGateway;
   clock: () => Date;
+  onJobError?: (orderId: string, error: unknown) => void;
 }) {
   const { repository, catalog, clock } = deps;
-
+  const onJobError = deps.onJobError ?? (() => undefined);
   async function load(id: string, buyerId?: string): Promise<Order> {
     const order = await repository.find(id);
     // Pesanan orang lain dijawab sama dengan yang tidak ada, supaya keberadaannya tidak bocor.
@@ -46,6 +47,15 @@ export function createOrderService(deps: {
         throw new OrderError('NOT_AVAILABLE', error.message);
       }
       throw error;
+    }
+  }
+
+  /** Satu pesanan yang gagal tidak boleh menghentikan job untuk pesanan lain. */
+  async function isolated(orderId: string, work: () => Promise<unknown>): Promise<void> {
+    try {
+      await work();
+    } catch (error) {
+      onJobError(orderId, error);
     }
   }
 
@@ -170,9 +180,11 @@ export function createOrderService(deps: {
     async recoverReservations(): Promise<void> {
       const stuck = await repository.findStuck(new Date(clock().getTime() - STUCK_AFTER_MS));
       for (const { order, attempts } of stuck) {
-        // Menyerah: order.rejected membuat catalog melepas apa pun yang mungkin sempat ditahan.
-        if (attempts >= MAX_ATTEMPTS) await apply(order, { type: 'reject' });
-        else await attemptReservation(order);
+        await isolated(order.id, async () => {
+          // Menyerah: order.rejected membuat catalog melepas apa pun yang mungkin sempat ditahan.
+          if (attempts >= MAX_ATTEMPTS) await apply(order, { type: 'reject' });
+          else await attemptReservation(order);
+        });
       }
     },
 
@@ -183,7 +195,7 @@ export function createOrderService(deps: {
     /** Job: kedaluwarsakan draft dan pesanan yang tidak dibayar. */
     async expireDue(): Promise<void> {
       for (const order of await repository.findDue(clock())) {
-        await apply(order, { type: 'expire' });
+        await isolated(order.id, () => apply(order, { type: 'expire' }));
       }
     },
   };

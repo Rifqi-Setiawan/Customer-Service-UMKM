@@ -36,6 +36,11 @@ describe('web app', () => {
     expect(page.headers['content-security-policy']).toContain("default-src 'self'");
   });
 
+  it('gives the browser its buyer id with the page, before any API call', async () => {
+    const page = await app.inject('/');
+    expect(page.cookies.map((c) => c.name)).toContain('buyer');
+  });
+
   it('keeps JSON 404s for unknown API routes', async () => {
     const res = await app.inject('/api/tidak-ada');
     expect(res.statusCode).toBe(404);

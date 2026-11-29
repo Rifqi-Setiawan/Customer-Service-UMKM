@@ -10,3 +10,7 @@ coverage/
 # Dokumen kerja lokal: berisi detail server, jangan dipublikasikan
 docs/superpowers/
 .superpowers/
+
+# Hasil Playwright
+test-results/
+playwright-report/

@@ -122,6 +122,13 @@ describe('chat', () => {
     expect(system[0]?.content).toContain('K0001');
   });
 
+  it('lists one buyer’s conversation even among many others', async () => {
+    for (let i = 0; i < 105; i += 1) await chat.open(`buyer-other-${String(i).padStart(4, '0')}`);
+    await send('halo');
+    const mine = await chat.listForSeller(buyer);
+    expect(mine.map((c) => c.buyerId)).toEqual([buyer]);
+  });
+
   it('keeps buyers apart', async () => {
     await send('rahasia saya');
     const other = await chat.open('buyer-0000-0002');

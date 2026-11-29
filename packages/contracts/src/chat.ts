@@ -23,9 +23,9 @@ export const setModeSchema = z.object({ mode: z.enum(['bot', 'human']) });
 export const sendChunkSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('message'), message: chatMessageSchema }),
   z.object({ type: z.literal('delta'), text: z.string() }),
+  z.object({ type: z.literal('error'), message: z.string() }),
   z.object({ type: z.literal('done') }),
 ]);
-
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type Conversation = z.infer<typeof conversationSchema>;
 export type SendChunk = z.infer<typeof sendChunkSchema>;

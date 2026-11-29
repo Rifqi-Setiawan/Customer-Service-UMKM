@@ -1,4 +1,6 @@
+import type { ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { INTERNAL_TOKEN_HEADER } from '@toko/platform';
 import type { FastifyReply } from 'fastify';
 
@@ -39,7 +41,11 @@ export async function relay(reply: FastifyReply, response: Response): Promise<Fa
 }
 
 /** Meneruskan NDJSON atau SSE potongan demi potongan, tanpa menunggu selesai. */
-export function pipe(reply: FastifyReply, response: Response): void {
+export function pipe(
+  reply: FastifyReply,
+  response: Response,
+  track: (response: ServerResponse) => void = () => undefined,
+): void {
   reply.hijack();
   reply.raw.writeHead(response.status, {
     'content-type': response.headers.get('content-type') ?? 'application/octet-stream',
@@ -47,11 +53,14 @@ export function pipe(reply: FastifyReply, response: Response): void {
     'x-accel-buffering': 'no',
   });
   reply.raw.flushHeaders();
+  track(reply.raw);
   if (!response.body) {
     reply.raw.end();
     return;
   }
-  const stream = Readable.fromWeb(response.body);
-  reply.raw.on('close', () => stream.destroy());
-  stream.pipe(reply.raw);
+  // pipeline meneruskan error dari kedua sisi; .pipe() tidak, dan error tak tertangani
+  // dari upstream yang putus akan mematikan seluruh proses gateway.
+  pipeline(Readable.fromWeb(response.body), reply.raw).catch(() => {
+    reply.raw.destroy();
+  });
 }

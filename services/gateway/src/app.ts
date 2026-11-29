@@ -3,12 +3,18 @@ import { join } from 'node:path';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
-import { AppError, buildHealthReport, createHttpServer, type Logger } from '@toko/platform';
+import {
+  AppError,
+  buildHealthReport,
+  createHttpServer,
+  trackOpenStreams,
+  type Logger,
+} from '@toko/platform';
 import type { FastifyInstance } from 'fastify';
 import type { DependencyProbe } from './application/ports/dependency-probe.js';
 import type { AuthService } from './application/auth-service.js';
 import type { GatewayConfig } from './config.js';
-import { registerBuyerRoutes } from './interface/http/buyer-routes.js';
+import { buyerIdOf, registerBuyerRoutes } from './interface/http/buyer-routes.js';
 import { registerHealthRoutes } from './interface/http/health-routes.js';
 import { registerSellerRoutes } from './interface/http/seller-routes.js';
 import { createUpstream } from './interface/http/upstream.js';
@@ -34,6 +40,9 @@ export function buildApp(options: {
       : undefined;
   const app = createHttpServer({
     logger: options.logger,
+    // Hanya Caddy yang bisa menjangkau port gateway (127.0.0.1); di dalam container ia tampak
+    // sebagai alamat jaringan privat Docker.
+    trustedProxies: 'loopback,uniquelocal',
     // Aplikasi satu halaman: rute selain /api jatuh ke index.html.
     notFoundFallback: (request, reply) =>
       webRoot && request.method === 'GET' && !request.url.startsWith('/api/')
@@ -83,12 +92,24 @@ export function buildApp(options: {
     order: createUpstream(config.ORDER_URL, config.INTERNAL_TOKEN),
     chat: createUpstream(config.CHAT_URL, config.INTERNAL_TOKEN),
   };
-  void app.register((api, _options, done) => {
-    registerBuyerRoutes(api, up, config.COOKIE_SECURE);
-    registerSellerRoutes(api, up, options.auth, config.COOKIE_SECURE);
+  const track = trackOpenStreams(app);
+  // Halaman web memberi cookie pembeli lebih dulu, supaya panggilan API paralel saat halaman dimuat
+  // tidak masing-masing membuat identitas baru.
+  app.addHook('onRequest', (request, reply, done) => {
+    if (
+      request.method === 'GET' &&
+      !request.url.startsWith('/api/') &&
+      !request.url.startsWith('/health')
+    ) {
+      buyerIdOf(request, reply, config.COOKIE_SECURE);
+    }
     done();
   });
-
+  void app.register((api, _options, done) => {
+    registerBuyerRoutes(api, up, config.COOKIE_SECURE, track);
+    registerSellerRoutes(api, up, options.auth, config.COOKIE_SECURE, track);
+    done();
+  });
   if (webRoot) void app.register(fastifyStatic, { root: webRoot, wildcard: false });
 
   return app;

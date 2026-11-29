@@ -37,8 +37,9 @@ test('buyer orders through chat, pays, and the seller completes the order', asyn
 test('a complaint goes to the seller, who answers in the same chat', async ({ page }) => {
   await page.goto('/');
   await say(page, 'saya mau komplain, kuenya rusak');
-  await expect(page.getByText('Selamat', { exact: false })).toHaveCount(0);
-
+  // Tunggu jawaban tersimpan (dan percakapan pindah ke penjual) sebelum pindah halaman.
+  await expect(page.locator('.bubble.bot')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Kirim' })).toBeDisabled();
   await openSeller(page);
   await page.getByRole('tab', { name: 'Chat' }).click();
   await page.getByRole('button', { name: /Perlu dibalas/ }).click();

@@ -39,6 +39,8 @@ export function createHttpServer(options: {
   logger: Logger;
   /** Menerjemahkan error milik service (mis. error domain) menjadi error HTTP. */
   mapError?: (error: unknown) => AppError | undefined;
+  /** Alamat proxy tepercaya (format proxy-addr), supaya IP pengunjung dibaca dari X-Forwarded-For. */
+  trustedProxies?: string;
   /** Dicoba sebelum menjawab 404, mis. untuk aplikasi satu halaman. undefined = tetap 404. */
   notFoundFallback?: (request: FastifyRequest, reply: FastifyReply) => FastifyReply | undefined;
 }): FastifyInstance {
@@ -48,6 +50,7 @@ export function createHttpServer(options: {
     loggerInstance,
     genReqId: (request) => requestIdFrom(request.headers[REQUEST_ID_HEADER]),
     requestIdHeader: false,
+    trustProxy: options.trustedProxies ?? false,
   });
 
   app.addHook('onRequest', (request, reply, done) => {

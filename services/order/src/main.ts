@@ -29,6 +29,9 @@ const orders = createOrderService({
     timeoutMs: 2000,
   }),
   clock: () => new Date(),
+  onJobError: (orderId, error) => {
+    logger.error({ err: error, orderId }, 'order job failed for one order');
+  },
 });
 const app = buildApp({
   config,
