@@ -39,7 +39,11 @@ describe('catalog health', () => {
   });
 
   it('has safe defaults but no default secrets', () => {
-    expect(loadCatalogConfig(required)).toMatchObject({ PORT: 3000, LOG_LEVEL: 'info' });
+    expect(loadCatalogConfig(required)).toMatchObject({
+      PORT: 3000,
+      LOG_LEVEL: 'info',
+      SEED_DEMO: 'false',
+    });
     expect(() => loadCatalogConfig({})).toThrow(/DATABASE_URL.*INTERNAL_TOKEN.*NATS_URL/);
   });
 });

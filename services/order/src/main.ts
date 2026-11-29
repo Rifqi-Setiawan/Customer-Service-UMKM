@@ -51,6 +51,7 @@ const pollers = [
     work: () => orders.recoverReservations(),
   }),
   startPoller({ name: 'expire', intervalMs: 15_000, logger, work: () => orders.expireDue() }),
+  startPoller({ name: 'retention', intervalMs: 3_600_000, logger, work: () => orders.purgeOld() }),
 ];
 
 const shutdown = createShutdown({

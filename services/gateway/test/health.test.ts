@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { createLogger } from '@toko/platform';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import type { AuthService } from '../src/application/auth-service.js';
 import { loadGatewayConfig } from '../src/config.js';
 import { httpDependencyProbe } from '../src/infrastructure/http-dependency-probe.js';
 
@@ -23,11 +24,24 @@ function answering(status: number): RequestListener {
   };
 }
 
+const required = {
+  DATABASE_URL: 'postgres://u:p@localhost:5432/gateway',
+  ORDER_URL: 'http://order:3000',
+  CHAT_URL: 'http://chat:3000',
+  INTERNAL_TOKEN: 'internal-token-for-tests',
+  SESSION_SECRET: 's'.repeat(32),
+};
+
 function gateway(catalogUrl: string) {
-  const config = loadGatewayConfig({ CATALOG_URL: catalogUrl, PROBE_TIMEOUT_MS: '100' });
+  const config = loadGatewayConfig({
+    ...required,
+    CATALOG_URL: catalogUrl,
+    PROBE_TIMEOUT_MS: '100',
+  });
   return buildApp({
     config,
     logger: createLogger({ service: 'gateway', level: 'silent' }),
+    auth: {} as AuthService,
     probes: [httpDependencyProbe('catalog', config.CATALOG_URL)],
   });
 }
@@ -79,10 +93,12 @@ describe('gateway readiness', () => {
 
 describe('gateway config', () => {
   it('requires CATALOG_URL', () => {
-    expect(() => loadGatewayConfig({})).toThrow(/CATALOG_URL/);
+    expect(() => loadGatewayConfig({ ...required })).toThrow(/CATALOG_URL/);
   });
 
   it('rejects a CATALOG_URL that is not http', () => {
-    expect(() => loadGatewayConfig({ CATALOG_URL: 'catalog:3000' })).toThrow(/CATALOG_URL/);
+    expect(() => loadGatewayConfig({ ...required, CATALOG_URL: 'catalog:3000' })).toThrow(
+      /CATALOG_URL/,
+    );
   });
 });

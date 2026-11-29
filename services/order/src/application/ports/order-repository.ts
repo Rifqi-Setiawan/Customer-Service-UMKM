@@ -13,4 +13,6 @@ export interface OrderRepository {
   /** Pesanan 'reserving' yang tidak berubah sejak waktu tersebut. */
   findStuck(before: Date): Promise<{ order: Order; attempts: number }[]>;
   recordAttempt(id: string, now: Date): Promise<void>;
+  /** Menghapus pesanan berstatus akhir yang lebih tua dari batas; mengembalikan jumlahnya. */
+  purgeFinishedBefore(before: Date): Promise<number>;
 }

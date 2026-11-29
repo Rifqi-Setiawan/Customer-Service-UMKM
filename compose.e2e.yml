@@ -1,0 +1,17 @@
+# Tambahan untuk E2E: asisten memakai LLM tiruan.
+services:
+  fake-llm:
+    image: node:24-alpine
+    command: ['node', '/fake-llm.mjs']
+    volumes: ['./apps/e2e/fake-llm.mjs:/fake-llm.mjs:ro']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/health']
+      interval: 2s
+      retries: 15
+  ai:
+    environment:
+      LLM_BASE_URL: http://fake-llm:8080/v1
+      LLM_API_KEY: e2e
+      LLM_MODEL: fake
+    depends_on:
+      fake-llm: { condition: service_healthy }

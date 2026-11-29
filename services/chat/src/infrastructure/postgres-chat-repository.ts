@@ -131,6 +131,18 @@ export function postgresChatRepository(pool: Pool): ChatRepository {
         await insertMessage(client, message);
         return true;
       }),
+    deleteIdleBefore: (before) =>
+      inTransaction(pool, async (client) => {
+        await client.query(
+          `DELETE FROM messages WHERE conversation_id IN
+             (SELECT id FROM conversations WHERE updated_at < $1)`,
+          [before],
+        );
+        return (
+          (await client.query('DELETE FROM conversations WHERE updated_at < $1', [before]))
+            .rowCount ?? 0
+        );
+      }),
     async listRecent() {
       const r = await pool.query<ConversationRow>(
         `SELECT c.*, (SELECT content FROM messages m WHERE m.conversation_id = c.id

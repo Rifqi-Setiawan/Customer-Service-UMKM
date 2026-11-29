@@ -23,6 +23,9 @@ function streamEvents(reply: FastifyReply, hub: LiveHub, key: string): void {
     'cache-control': 'no-cache',
     connection: 'keep-alive',
   });
+  // Node baru mengirim header saat ada data pertama; tanpa ini koneksi tampak menggantung
+  // sampai pesan atau heartbeat pertama, dan proxy di depannya ikut menunggu.
+  reply.raw.write(': connected\n\n');
   const write = (message: ChatMessage) => reply.raw.write(`data: ${JSON.stringify(message)}\n\n`);
   const stop = hub.listen(key, write);
   const heartbeat = setInterval(() => reply.raw.write(': keep-alive\n\n'), 25_000);

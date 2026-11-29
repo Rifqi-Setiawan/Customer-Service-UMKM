@@ -41,6 +41,12 @@ const outbox = startPoller({
   logger,
   work: () => relayOutbox(pool, (event) => bus.publish(event)),
 });
+const retention = startPoller({
+  name: 'retention',
+  intervalMs: 3_600_000,
+  logger,
+  work: () => chat.purgeIdle(),
+});
 const app = buildApp({
   config,
   logger,
@@ -50,7 +56,13 @@ const app = buildApp({
 });
 
 const shutdown = createShutdown({
-  closers: [() => app.close(), () => outbox.stop(), () => bus.close(), () => pool.end()],
+  closers: [
+    () => app.close(),
+    () => retention.stop(),
+    () => outbox.stop(),
+    () => bus.close(),
+    () => pool.end(),
+  ],
   timeoutMs: 10_000,
   logger,
   exit: (code) => process.exit(code),

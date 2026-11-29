@@ -176,6 +176,10 @@ export function createOrderService(deps: {
       }
     },
 
+    /** Job demo: data pesanan selesai disimpan seminggu. */
+    purgeOld: (): Promise<number> =>
+      repository.purgeFinishedBefore(new Date(clock().getTime() - 7 * 86_400_000)),
+
     /** Job: kedaluwarsakan draft dan pesanan yang tidak dibayar. */
     async expireDue(): Promise<void> {
       for (const order of await repository.findDue(clock())) {

@@ -29,10 +29,20 @@ services:
     <<: *service
     image: ${IMAGE_PREFIX:?}-gateway:${TAG:?}
     environment:
+      DATABASE_URL: postgres://gateway:${GATEWAY_DB_PASSWORD:?}@postgres:5432/gateway
       CATALOG_URL: http://catalog:3000
+      ORDER_URL: http://order:3000
+      CHAT_URL: http://chat:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      # Kosong = hanya akun penjual demo. Kata sandi minimal 12 karakter.
+      OWNER_USERNAME: ${OWNER_USERNAME:-}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
     ports: ['127.0.0.1:3180:3000']
     depends_on:
       catalog: { condition: service_healthy }
+      order: { condition: service_healthy }
+      chat: { condition: service_healthy }
 
   catalog:
     <<: *service

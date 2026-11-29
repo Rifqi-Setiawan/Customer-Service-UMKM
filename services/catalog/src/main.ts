@@ -12,6 +12,7 @@ import { buildApp } from './app.js';
 import { createCatalogService } from './application/catalog-service.js';
 import { loadCatalogConfig } from './config.js';
 import { postgresCatalogRepository } from './infrastructure/db/postgres-catalog-repository.js';
+import { restockDemo } from './infrastructure/seed.js';
 import { handleOrderEvent, ORDER_EVENTS } from './interface/events/order-events.js';
 
 const config = loadCatalogConfig(process.env);
@@ -32,6 +33,20 @@ const outbox = startPoller({
   logger,
   work: () => relayOutbox(pool, (event) => bus.publish(event)),
 });
+// Demo: stok produk siap diisi ulang sekali per hari (jam 03.00 WIB atau saat start).
+let restockedOn = '';
+const restock = startPoller({
+  name: 'demo-restock',
+  intervalMs: 600_000,
+  logger,
+  async work() {
+    const jakarta = new Date(Date.now() + 7 * 3_600_000);
+    const day = jakarta.toISOString().slice(0, 10);
+    if (config.SEED_DEMO !== 'true' || day === restockedOn || jakarta.getUTCHours() < 3) return;
+    await restockDemo(catalog);
+    restockedOn = day;
+  },
+});
 const app = buildApp({
   config,
   logger,
@@ -40,7 +55,13 @@ const app = buildApp({
 });
 
 const shutdown = createShutdown({
-  closers: [() => app.close(), () => outbox.stop(), () => bus.close(), () => pool.end()],
+  closers: [
+    () => app.close(),
+    () => restock.stop(),
+    () => outbox.stop(),
+    () => bus.close(),
+    () => pool.end(),
+  ],
   timeoutMs: 10_000,
   logger,
   exit: (code) => process.exit(code),

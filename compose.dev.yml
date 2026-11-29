@@ -18,10 +18,20 @@ services:
     <<: *service
     build: { context: ., args: { SERVICE: gateway } }
     environment:
+      DATABASE_URL: postgres://gateway:local-dev-only@postgres:5432/gateway
       CATALOG_URL: http://catalog:3000
+      ORDER_URL: http://order:3000
+      CHAT_URL: http://chat:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-local-dev-internal-token}
+      SESSION_SECRET: local-dev-session-secret-0123456789abcdef
+      COOKIE_SECURE: 'false'
+      OWNER_USERNAME: pemilik
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-local-dev-owner-password}
     ports: ['127.0.0.1:3181:3000']
     depends_on:
       catalog: { condition: service_healthy }
+      order: { condition: service_healthy }
+      chat: { condition: service_healthy }
 
   catalog:
     <<: *service

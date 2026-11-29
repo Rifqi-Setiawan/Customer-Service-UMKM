@@ -143,6 +143,10 @@ export function createChatService(deps: {
       await repository.setMode(conversationId, mode, clock());
     },
 
+    /** Job demo: percakapan yang diam 3 hari dihapus. */
+    purgeIdle: (): Promise<number> =>
+      repository.deleteIdleBefore(new Date(clock().getTime() - 3 * 86_400_000)),
+
     async onOrderEvent(event: EventEnvelope): Promise<void> {
       const order = orderEventSchema.parse(event.data);
       const text = orderNotice(event.type, order.code, order.status);

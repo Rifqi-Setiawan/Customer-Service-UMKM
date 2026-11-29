@@ -89,6 +89,16 @@ export const DEMO_PRODUCTS: readonly Seed[] = [
   ),
 ];
 
+/** Reset harian demo: stok produk siap kembali ke jumlah awal, di atas yang sudah dipesan. */
+export async function restockDemo(catalog: CatalogService): Promise<void> {
+  const current = new Map((await catalog.listProducts()).map((p) => [p.id, p]));
+  for (const { id, stock } of DEMO_PRODUCTS) {
+    const product = current.get(id);
+    if (stock === undefined || product?.kind !== 'ready') continue;
+    await catalog.setStock(id, stock + product.stockReserved);
+  }
+}
+
 /** Hanya menambah yang belum ada, jadi aman dijalankan tiap kali deploy. */
 export async function seedDemoProducts(catalog: CatalogService): Promise<void> {
   for (const { stock, ...product } of DEMO_PRODUCTS) {

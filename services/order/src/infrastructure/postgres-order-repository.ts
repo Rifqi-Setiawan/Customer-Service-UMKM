@@ -135,6 +135,15 @@ export function postgresOrderRepository(pool: Pool): OrderRepository {
         (row) => ({ order: toOrder(row), attempts: row.reserve_attempts }),
       ),
 
+    async purgeFinishedBefore(before) {
+      const result = await pool.query(
+        `DELETE FROM orders WHERE updated_at < $1
+           AND status IN ('completed', 'rejected', 'expired', 'cancelled')`,
+        [before],
+      );
+      return result.rowCount ?? 0;
+    },
+
     async recordAttempt(id, now) {
       await pool.query(
         'UPDATE orders SET reserve_attempts = reserve_attempts + 1, updated_at = $2 WHERE id = $1',

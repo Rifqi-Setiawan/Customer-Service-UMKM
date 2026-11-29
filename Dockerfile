@@ -8,10 +8,12 @@ COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm exec turbo run build --filter="@toko/${SERVICE}..."
 RUN pnpm --filter="@toko/${SERVICE}" deploy --prod --legacy /out
+# Gateway sekaligus menyajikan aplikasi web.
+RUN if [ "$SERVICE" = "gateway" ]; then pnpm --filter @toko/web build && cp -r apps/web/dist /out/public; fi
 
 FROM node:24-alpine
 ARG APP_VERSION=dev
-ENV NODE_ENV=production APP_VERSION=${APP_VERSION}
+ENV NODE_ENV=production APP_VERSION=${APP_VERSION} WEB_ROOT=/app/public
 WORKDIR /app
 COPY --from=build /out ./
 USER node

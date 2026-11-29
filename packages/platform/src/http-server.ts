@@ -39,6 +39,8 @@ export function createHttpServer(options: {
   logger: Logger;
   /** Menerjemahkan error milik service (mis. error domain) menjadi error HTTP. */
   mapError?: (error: unknown) => AppError | undefined;
+  /** Dicoba sebelum menjawab 404, mis. untuk aplikasi satu halaman. undefined = tetap 404. */
+  notFoundFallback?: (request: FastifyRequest, reply: FastifyReply) => FastifyReply | undefined;
 }): FastifyInstance {
   // Diturunkan ke tipe dasar supaya service tidak terikat pada generik logger Pino.
   const loggerInstance: FastifyBaseLogger = options.logger;
@@ -82,8 +84,10 @@ export function createHttpServer(options: {
     return sendError(request, reply, 500, 'INTERNAL', 'Something went wrong');
   });
 
-  app.setNotFoundHandler((request, reply) =>
-    sendError(request, reply, 404, 'NOT_FOUND', 'Route not found'),
+  app.setNotFoundHandler(
+    (request, reply) =>
+      options.notFoundFallback?.(request, reply) ??
+      sendError(request, reply, 404, 'NOT_FOUND', 'Route not found'),
   );
 
   return app;
