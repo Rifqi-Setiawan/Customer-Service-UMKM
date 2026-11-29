@@ -6,3 +6,7 @@ coverage/
 .env.*
 !.env.example
 *.log
+
+# Dokumen kerja lokal: berisi detail server, jangan dipublikasikan
+docs/superpowers/
+.superpowers/

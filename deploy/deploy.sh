@@ -18,6 +18,16 @@ HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:3180/health/ready}
 HEALTH_ATTEMPTS=${HEALTH_ATTEMPTS:-30}
 HEALTH_DELAY=${HEALTH_DELAY:-2}
 export IMAGE_PREFIX
+readonly LOG_FILE=$APP_DIR/deploy.log
+
+# Sesi SSH bisa putus di tengah deploy. Rollback harus tetap selesai, jadi sinyal putus diabaikan
+# dan tidak ada keluaran yang boleh menggagalkan skrip.
+trap '' PIPE HUP
+
+say() {
+  echo "$(date -u +%FT%TZ) $*" >>"$LOG_FILE"
+  echo "$*" 2>/dev/null >&2 || true
+}
 
 # Hanya satu deploy pada satu waktu.
 if command -v flock >/dev/null; then
@@ -28,7 +38,7 @@ fi
 compose() { # tag, argumen compose...
   local tag=$1
   shift
-  TAG=$tag docker compose -f "$APP_DIR/compose.prod.yml" "$@"
+  TAG=$tag docker compose -f "$APP_DIR/compose.prod.yml" "$@" >>"$LOG_FILE" 2>&1
 }
 
 # Sehat berarti status ok DAN versinya cocok, supaya container lama tidak dikira versi baru.
@@ -58,12 +68,12 @@ if [[ -f $APP_DIR/current-tag ]]; then
 fi
 
 fail_without_previous() {
-  echo "deploy failed and there is no healthy previous version" >&2
+  say "deploy failed and there is no healthy previous version"
   exit 4
 }
 
 if ! compose "$NEW_TAG" pull; then
-  echo "could not pull images for $NEW_TAG; running version left untouched" >&2
+  say "could not pull images for $NEW_TAG; running version left untouched"
   [[ -n $previous_tag ]] && exit 3
   fail_without_previous
 fi
@@ -71,15 +81,15 @@ fi
 if compose "$NEW_TAG" up -d --remove-orphans && healthy "$NEW_TAG"; then
   echo "$NEW_TAG" >"$APP_DIR/current-tag"
   remove_old_images "$NEW_TAG" "$previous_tag"
-  echo "deployed $NEW_TAG"
+  say "deployed $NEW_TAG"
   exit 0
 fi
 
 [[ -n $previous_tag ]] || fail_without_previous
 
-echo "version $NEW_TAG is unhealthy; rolling back to $previous_tag" >&2
+say "version $NEW_TAG is unhealthy; rolling back to $previous_tag"
 if compose "$previous_tag" up -d --remove-orphans && healthy "$previous_tag"; then
-  echo "rolled back to $previous_tag" >&2
+  say "rolled back to $previous_tag"
   exit 3
 fi
 fail_without_previous

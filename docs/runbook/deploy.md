@@ -20,6 +20,8 @@ Push ke `main` → CI (`quality`, `secrets`, `images`) → `publish` → `deploy
 | 3    | Versi baru gagal, versi lama tetap melayani | baca log, perbaiki, push lagi   |
 | 4    | Tidak ada versi sehat                       | periksa container sekarang juga |
 
+Riwayat deploy dan keluaran Compose dicatat di `deploy.log` di folder aplikasi.
+
 ## Rollback manual
 
 Jalankan wrapper deploy dengan SHA commit lama yang image-nya sudah terbit.

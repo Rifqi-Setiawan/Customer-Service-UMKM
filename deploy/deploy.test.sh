@@ -15,6 +15,7 @@ mkdir -p "$WORK/bin"
 cat >"$WORK/bin/docker" <<'FAKE'
 #!/usr/bin/env bash
 echo "TAG=${TAG:-} $*" >>"$FAKE/calls"
+[[ ${HANGUP:-} == 1 && "$*" == *" up "* && ! -e $FAKE/hup ]] && { : >"$FAKE/hup"; kill -HUP "$PPID"; }
 case "$*" in
   *" pull"*) [[ ${FAIL_PULL:-} == 1 ]] && exit 1 ;;
   *" up "*) echo "$TAG" >"$FAKE/running" ;;
@@ -35,7 +36,7 @@ setup() { # [tag aktif]
   rm -rf -- "${WORK:?}/case"
   mkdir -p "$APP_DIR"
   : >"$FAKE/calls"
-  unset FAIL_PULL BROKEN STALE_VERSION FAKE_IMAGES
+  unset FAIL_PULL BROKEN STALE_VERSION FAKE_IMAGES HANGUP
   if [[ -n ${1:-} ]]; then
     echo "$1" >"$APP_DIR/current-tag"
     echo "$1" >"$FAKE/running"
@@ -116,6 +117,24 @@ check "image aktif disimpan" not_called "rmi reg.test/app-gateway:$NEW"
 check "image sebelumnya disimpan" not_called "rmi reg.test/app-gateway:$OLD"
 check "pencarian image dibatasi ke proyek ini" called "reference=reg.test/app-*"
 check "tidak pernah prune" not_called "prune"
+
+# Sesi SSH putus: pipa keluaran tertutup, tetapi rollback harus tetap selesai.
+setup "$OLD"
+export BROKEN=$NEW
+exec 7> >(:)
+wait $!
+env PATH="$WORK/bin:$PATH" IMAGE_PREFIX=reg.test/app HEALTH_ATTEMPTS=2 HEALTH_DELAY=0 \
+  bash "$HERE/deploy.sh" "$NEW" >&7 2>&7
+code=$?
+exec 7>&-
+check "pipa tertutup: rollback tetap jalan" eq "$(cat "$FAKE/running")" "$OLD"
+check "pipa tertutup: tetap exit 3" eq "$code" 3
+
+setup "$OLD"
+export BROKEN=$NEW HANGUP=1
+check "SIGHUP di tengah deploy: tetap exit 3" eq "$(deploy "$NEW")" 3
+check "SIGHUP di tengah deploy: versi lama dipulihkan" eq "$(cat "$FAKE/running")" "$OLD"
+check "jejak deploy tersimpan di log" grep -q "rolled back to $OLD" "$APP_DIR/deploy.log"
 
 if command -v flock >/dev/null; then
   setup "$OLD"
