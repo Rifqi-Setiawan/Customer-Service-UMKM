@@ -1,10 +1,11 @@
-import type { Pool } from '@toko/platform';
+import { newEvent, type Pool } from '@toko/platform';
 import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type {
   CatalogRepository,
   CatalogTransaction,
 } from '../../application/ports/catalog-repository.js';
+import type { Product } from '../../domain/product.js';
 import { dailyCapacity, products, reservations } from './schema.js';
 
 type Transaction = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
@@ -100,6 +101,15 @@ function transactionAdapter(tx: Transaction): CatalogTransaction {
   };
 }
 
+/** Ditulis dalam transaksi yang sama dengan perubahan produknya (transactional outbox). */
+async function productUpdated(tx: Transaction, product: Product): Promise<void> {
+  const { id, name, description, priceRupiah, kind, leadDays, dailyCapacity, active } = product;
+  const event = newEvent('product.updated', {
+    ...{ id, name, description, priceRupiah, kind, leadDays, dailyCapacity, active },
+  });
+  await tx.execute(sql`INSERT INTO outbox (envelope) VALUES (${JSON.stringify(event)}::jsonb)`);
+}
+
 export function postgresCatalogRepository(pool: Pool): CatalogRepository {
   const db = drizzle(pool);
 
@@ -118,28 +128,35 @@ export function postgresCatalogRepository(pool: Pool): CatalogRepository {
       return new Map(rows.map((r) => [r.productId, r]));
     },
 
-    async insertProduct(product) {
-      const rows = await db
-        .insert(products)
-        .values(product)
-        .onConflictDoNothing()
-        .returning({ id: products.id });
-      return rows.length === 1;
+    insertProduct(product) {
+      return db.transaction(async (tx) => {
+        const rows = await tx
+          .insert(products)
+          .values(product)
+          .onConflictDoNothing()
+          .returning({ id: products.id });
+        if (rows.length !== 1) return false;
+        await productUpdated(tx, product);
+        return true;
+      });
     },
 
     async updateProduct(product) {
       const { id, name, description, priceRupiah, leadDays, active } = product;
-      await db
-        .update(products)
-        .set({
-          name,
-          description,
-          priceRupiah,
-          leadDays,
-          active,
-          dailyCapacity: product.dailyCapacity,
-        })
-        .where(eq(products.id, id));
+      await db.transaction(async (tx) => {
+        await tx
+          .update(products)
+          .set({
+            name,
+            description,
+            priceRupiah,
+            leadDays,
+            active,
+            dailyCapacity: product.dailyCapacity,
+          })
+          .where(eq(products.id, id));
+        await productUpdated(tx, product);
+      });
     },
 
     async setStock(productId, onHand) {

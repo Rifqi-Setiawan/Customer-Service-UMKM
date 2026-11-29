@@ -30,8 +30,30 @@ services:
       DATABASE_URL: postgres://catalog:local-dev-only@postgres:5432/catalog
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:-local-dev-internal-token}
       SEED_DEMO: 'true'
+      NATS_URL: nats://nats:4222
     depends_on:
       catalog-migrate: { condition: service_completed_successfully }
+      nats: { condition: service_healthy }
+
+  order:
+    <<: *service
+    build: { context: ., args: { SERVICE: order } }
+    environment: &order-env
+      DATABASE_URL: postgres://orders:local-dev-only@postgres:5432/orders
+      NATS_URL: nats://nats:4222
+      CATALOG_URL: http://catalog:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-local-dev-internal-token}
+    depends_on:
+      order-migrate: { condition: service_completed_successfully }
+      catalog: { condition: service_healthy }
+      nats: { condition: service_healthy }
+
+  order-migrate:
+    build: { context: ., args: { SERVICE: order } }
+    command: ['node', 'dist/migrate.js']
+    environment: *order-env
+    depends_on:
+      postgres: { condition: service_healthy }
 
   catalog-migrate:
     build: { context: ., args: { SERVICE: catalog } }

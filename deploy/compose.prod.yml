@@ -41,8 +41,53 @@ services:
       DATABASE_URL: postgres://catalog:${CATALOG_DB_PASSWORD:?}@postgres:5432/catalog
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
       SEED_DEMO: 'true'
+      NATS_URL: nats://nats:4222
     depends_on:
       catalog-migrate: { condition: service_completed_successfully }
+      nats: { condition: service_healthy }
+
+  order:
+    <<: *service
+    image: ${IMAGE_PREFIX:?}-order:${TAG:?}
+    environment: &order-env
+      DATABASE_URL: postgres://orders:${ORDER_DB_PASSWORD:?}@postgres:5432/orders
+      NATS_URL: nats://nats:4222
+      CATALOG_URL: http://catalog:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+    depends_on:
+      order-migrate: { condition: service_completed_successfully }
+      catalog: { condition: service_healthy }
+      nats: { condition: service_healthy }
+
+  order-migrate:
+    image: ${IMAGE_PREFIX:?}-order:${TAG:?}
+    command: ['node', 'dist/migrate.js']
+    environment: *order-env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  nats:
+    image: nats:2-alpine
+    restart: unless-stopped
+    command: ['-js', '-sd', '/data', '-m', '8222']
+    volumes: ['nats-data:/data']
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8222/healthz']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   # Sekali jalan sebelum service naik. Migrasi harus kompatibel dengan versi sebelumnya.
   catalog-migrate:
@@ -84,3 +129,4 @@ services:
 
 volumes:
   postgres-data:
+  nats-data:

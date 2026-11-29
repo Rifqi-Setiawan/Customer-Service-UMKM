@@ -6,3 +6,5 @@ export * from './logger.js';
 export * from './shutdown.js';
 export * from './database.js';
 export * from './internal-auth.js';
+export * from './messaging.js';
+export * from './outbox.js';

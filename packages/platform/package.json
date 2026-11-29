@@ -22,6 +22,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@nats-io/jetstream": "3.5.0",
+    "@nats-io/transport-node": "3.5.0",
     "@toko/contracts": "workspace:*",
     "fastify": "5.12.8",
     "pg": "8.23.1",

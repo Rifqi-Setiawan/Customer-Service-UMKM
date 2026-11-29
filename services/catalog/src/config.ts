@@ -7,6 +7,7 @@ const schema = z.object({
   APP_VERSION: z.string().min(1).default('dev'),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   INTERNAL_TOKEN: z.string().min(16),
+  NATS_URL: z.url({ protocol: /^nats$/ }),
 });
 
 export type CatalogConfig = z.infer<typeof schema>;

@@ -25,7 +25,11 @@ beforeAll(async () => {
   await seedDemoProducts(catalog);
   await seedDemoProducts(catalog); // idempoten
   app = buildApp({
-    config: loadCatalogConfig({ DATABASE_URL: db.url, INTERNAL_TOKEN: TOKEN }),
+    config: loadCatalogConfig({
+      DATABASE_URL: db.url,
+      INTERNAL_TOKEN: TOKEN,
+      NATS_URL: 'nats://localhost:4222',
+    }),
     logger: createLogger({ service: 'catalog', level: 'silent' }),
     catalog,
     probes: [],

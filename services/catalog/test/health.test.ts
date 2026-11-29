@@ -8,6 +8,7 @@ import { loadCatalogConfig } from '../src/config.js';
 const required = {
   DATABASE_URL: 'postgres://user:pass@localhost:5432/catalog',
   INTERNAL_TOKEN: 'internal-token-for-tests',
+  NATS_URL: 'nats://localhost:4222',
 };
 
 function app() {
@@ -39,6 +40,6 @@ describe('catalog health', () => {
 
   it('has safe defaults but no default secrets', () => {
     expect(loadCatalogConfig(required)).toMatchObject({ PORT: 3000, LOG_LEVEL: 'info' });
-    expect(() => loadCatalogConfig({})).toThrow(/DATABASE_URL.*INTERNAL_TOKEN/);
+    expect(() => loadCatalogConfig({})).toThrow(/DATABASE_URL.*INTERNAL_TOKEN.*NATS_URL/);
   });
 });
