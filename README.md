@@ -1,0 +1,20 @@
+# Toko Kue CS
+
+AI-assisted customer service for a **fictional** pre-order bakery, built as a TypeScript
+microservices learning project.
+
+## Requirements
+
+Node.js 24+, pnpm 12, and [gitleaks](https://github.com/gitleaks/gitleaks) on `PATH`
+(used by the pre-commit hook).
+
+## Commands
+
+```sh
+pnpm install
+pnpm test          # unit and integration tests
+pnpm lint          # ESLint (type-aware)
+pnpm typecheck
+pnpm lint:arch     # dependency direction rules
+pnpm test:arch     # proves those rules reject violations
+```
