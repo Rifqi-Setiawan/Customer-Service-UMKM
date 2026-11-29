@@ -4,6 +4,9 @@ Images are built in CI and pulled by the server; nothing is built on the product
 
 ## Server setup (once, as root)
 
+0. Create `.env` (mode 0600) in that directory with the passwords and token listed in
+   `.env.example`; generate them with `openssl rand -hex 24`. Copy `postgres/init-databases.sh` next
+   to the compose file. It runs only while the database volume is empty.
 1. Create an app directory and copy `compose.prod.yml` into it. It is installed by hand on purpose:
    the repository cannot change how containers run on the server.
 2. Install `deploy.sh` as a root-owned script, plus a root-owned wrapper that sets `APP_DIR` and

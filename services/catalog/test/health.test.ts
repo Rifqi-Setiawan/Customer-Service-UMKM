@@ -2,11 +2,21 @@ import { healthReportSchema } from '@toko/contracts';
 import { createLogger } from '@toko/platform';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
+import type { CatalogService } from '../src/application/catalog-service.js';
 import { loadCatalogConfig } from '../src/config.js';
 
+const required = {
+  DATABASE_URL: 'postgres://user:pass@localhost:5432/catalog',
+  INTERNAL_TOKEN: 'internal-token-for-tests',
+};
+
 function app() {
-  const config = loadCatalogConfig({ APP_VERSION: 'abc123' });
-  return buildApp({ config, logger: createLogger({ service: 'catalog', level: 'silent' }) });
+  return buildApp({
+    config: loadCatalogConfig({ ...required, APP_VERSION: 'abc123' }),
+    logger: createLogger({ service: 'catalog', level: 'silent' }),
+    catalog: {} as CatalogService,
+    probes: [{ name: 'database', check: () => Promise.resolve() }],
+  });
 }
 
 describe('catalog health', () => {
@@ -23,11 +33,12 @@ describe('catalog health', () => {
       status: 'ok',
       service: 'catalog',
       version: 'abc123',
-      checks: {},
+      checks: { database: 'up' },
     });
   });
 
-  it('has safe defaults', () => {
-    expect(loadCatalogConfig({})).toEqual({ PORT: 3000, LOG_LEVEL: 'info', APP_VERSION: 'dev' });
+  it('has safe defaults but no default secrets', () => {
+    expect(loadCatalogConfig(required)).toMatchObject({ PORT: 3000, LOG_LEVEL: 'info' });
+    expect(() => loadCatalogConfig({})).toThrow(/DATABASE_URL.*INTERNAL_TOKEN/);
   });
 });

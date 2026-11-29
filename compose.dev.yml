@@ -26,16 +26,35 @@ services:
   catalog:
     <<: *service
     build: { context: ., args: { SERVICE: catalog } }
+    environment: &catalog-env
+      DATABASE_URL: postgres://catalog:local-dev-only@postgres:5432/catalog
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-local-dev-internal-token}
+      SEED_DEMO: 'true'
+    depends_on:
+      catalog-migrate: { condition: service_completed_successfully }
 
-  # postgres dan nats mulai dipakai di fase 2.
+  catalog-migrate:
+    build: { context: ., args: { SERVICE: catalog } }
+    command: ['node', 'dist/migrate.js']
+    environment: *catalog-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
   postgres:
     image: pgvector/pgvector:pg16
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+      CATALOG_DB_PASSWORD: local-dev-only
+      ORDER_DB_PASSWORD: local-dev-only
+      CHAT_DB_PASSWORD: local-dev-only
+      AI_DB_PASSWORD: local-dev-only
+      GATEWAY_DB_PASSWORD: local-dev-only
     ports: ['127.0.0.1:55440:5432']
-    volumes: ['postgres-data:/var/lib/postgresql/data']
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'postgres']
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
       interval: 5s
       timeout: 3s
       retries: 10

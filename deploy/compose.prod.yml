@@ -37,3 +37,50 @@ services:
   catalog:
     <<: *service
     image: ${IMAGE_PREFIX:?}-catalog:${TAG:?}
+    environment: &catalog-env
+      DATABASE_URL: postgres://catalog:${CATALOG_DB_PASSWORD:?}@postgres:5432/catalog
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+      SEED_DEMO: 'true'
+    depends_on:
+      catalog-migrate: { condition: service_completed_successfully }
+
+  # Sekali jalan sebelum service naik. Migrasi harus kompatibel dengan versi sebelumnya.
+  catalog-migrate:
+    image: ${IMAGE_PREFIX:?}-catalog:${TAG:?}
+    command: ['node', 'dist/migrate.js']
+    environment: *catalog-env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?}
+      CHAT_DB_PASSWORD: ${CHAT_DB_PASSWORD:?}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?}
+      GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 512m
+    cpus: 1
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }
+    healthcheck:
+      # -h memaksa TCP: server sementara saat inisialisasi tidak dianggap siap.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:

@@ -6,6 +6,7 @@ import Fastify, {
   type FastifyReply,
   type FastifyRequest,
 } from 'fastify';
+import { ZodError } from 'zod';
 import { AppError } from './app-error.js';
 import type { Logger } from './logger.js';
 
@@ -34,7 +35,11 @@ function clientErrorStatus(error: unknown): number | undefined {
   return typeof status === 'number' && status >= 400 && status < 500 ? status : undefined;
 }
 
-export function createHttpServer(options: { logger: Logger }): FastifyInstance {
+export function createHttpServer(options: {
+  logger: Logger;
+  /** Menerjemahkan error milik service (mis. error domain) menjadi error HTTP. */
+  mapError?: (error: unknown) => AppError | undefined;
+}): FastifyInstance {
   // Diturunkan ke tipe dasar supaya service tidak terikat pada generik logger Pino.
   const loggerInstance: FastifyBaseLogger = options.logger;
   const app: FastifyInstance = Fastify({
@@ -60,7 +65,12 @@ export function createHttpServer(options: { logger: Logger }): FastifyInstance {
     done(null, payload);
   });
 
-  app.setErrorHandler((error, request, reply) => {
+  app.setErrorHandler((thrown, request, reply) => {
+    const error = options.mapError?.(thrown) ?? thrown;
+    if (error instanceof ZodError) {
+      const fields = [...new Set(error.issues.map((i) => i.path.join('.') || '(root)'))];
+      return sendError(request, reply, 400, 'BAD_REQUEST', `Invalid: ${fields.join(', ')}`);
+    }
     if (error instanceof AppError) {
       return sendError(request, reply, error.status, error.code, error.message);
     }

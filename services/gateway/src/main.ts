@@ -19,7 +19,7 @@ const shutdown = createShutdown({
   exit: (code) => process.exit(code),
 });
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-  process.once(signal, () => void shutdown(signal));
+  process.on(signal, () => void shutdown(signal));
 }
 
 await app.listen({ port: config.PORT, host: '0.0.0.0' });

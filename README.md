@@ -14,6 +14,7 @@ Node.js 24+, pnpm 12, and [gitleaks](https://github.com/gitleaks/gitleaks) on `P
 
 ```sh
 pnpm install
+docker compose -f compose.dev.yml up -d --wait postgres nats   # needed by the tests
 pnpm test          # unit and integration tests
 pnpm lint          # ESLint (type-aware)
 pnpm typecheck
