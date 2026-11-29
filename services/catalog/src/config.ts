@@ -1,0 +1,14 @@
+import { loadConfig } from '@toko/platform';
+import { z } from 'zod';
+
+const schema = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
+  APP_VERSION: z.string().min(1).default('dev'),
+});
+
+export type CatalogConfig = z.infer<typeof schema>;
+
+export function loadCatalogConfig(env: Record<string, string | undefined>): CatalogConfig {
+  return loadConfig(schema, env);
+}

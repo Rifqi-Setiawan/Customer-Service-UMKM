@@ -1,5 +1,4 @@
 packages:
   - 'packages/*'
   - 'services/*'
-injectWorkspacePackages: true
 savePrefix: ''
