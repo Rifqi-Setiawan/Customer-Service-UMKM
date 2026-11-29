@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { context, propagation, SpanKind, trace } from '@opentelemetry/api';
 import { eventEnvelopeSchema, type EventEnvelope } from '@toko/contracts';
 import {
   AckPolicy,
@@ -22,8 +23,38 @@ export interface EventBus {
   close(): Promise<void>;
 }
 
+/** Menangkap trace yang sedang aktif, karena event sering baru dikirim belakangan (outbox). */
 export function newEvent(type: string, data: unknown, now = new Date()): EventEnvelope {
-  return { id: randomUUID(), type, occurredAt: now.toISOString(), data };
+  const carrier: Record<string, string> = {};
+  propagation.inject(context.active(), carrier);
+  return {
+    id: randomUUID(),
+    type,
+    occurredAt: now.toISOString(),
+    data,
+    ...(carrier['traceparent'] ? { traceparent: carrier['traceparent'] } : {}),
+  };
+}
+
+const tracer = trace.getTracer('toko-kue-events');
+
+function withEventSpan(consumer: string, event: EventEnvelope, work: () => Promise<void>) {
+  const parent = propagation.extract(
+    context.active(),
+    event.traceparent ? { traceparent: event.traceparent } : {},
+  );
+  return tracer.startActiveSpan(
+    `consume ${event.type}`,
+    { kind: SpanKind.CONSUMER, attributes: { 'messaging.consumer.group.name': consumer } },
+    parent,
+    async (span) => {
+      try {
+        await work();
+      } finally {
+        span.end();
+      }
+    },
+  );
 }
 
 export async function connectBus(options: {
@@ -55,7 +86,8 @@ export async function connectBus(options: {
 
   async function handle(consumer: string, message: JsMsg, handler: EventHandler): Promise<void> {
     try {
-      await handler(eventEnvelopeSchema.parse(message.json()));
+      const event = eventEnvelopeSchema.parse(message.json());
+      await withEventSpan(consumer, event, () => handler(event));
       message.ack();
     } catch (error) {
       const attempt = message.info.deliveryCount;

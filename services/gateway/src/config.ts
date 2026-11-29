@@ -23,6 +23,8 @@ const schema = z.object({
   /** Folder hasil build web; kosong = gateway hanya melayani API. */
   WEB_ROOT: z.string().optional().catch(undefined),
   PROBE_TIMEOUT_MS: z.coerce.number().int().positive().default(1000),
+  /** Batas request /api per IP per menit. */
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(120),
 });
 
 export type GatewayConfig = z.infer<typeof schema>;

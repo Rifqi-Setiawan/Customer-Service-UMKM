@@ -1,3 +1,4 @@
+import { trace } from '@opentelemetry/api';
 import { pino, type DestinationStream, type Logger } from 'pino';
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'silent';
@@ -23,6 +24,11 @@ export function createLogger(options: {
       level: options.level,
       base: { service: options.service },
       redact: { paths: SECRET_PATHS, censor: '[redacted]' },
+      // Menghubungkan baris log dengan trace-nya.
+      mixin() {
+        const span = trace.getActiveSpan();
+        return span ? { trace_id: span.spanContext().traceId } : {};
+      },
     },
     options.destination ?? process.stdout,
   );

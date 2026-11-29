@@ -52,7 +52,7 @@ export function buildApp(options: {
 
   void app.register(cookie, { secret: config.SESSION_SECRET });
   void app.register(rateLimit, {
-    max: 120,
+    max: config.RATE_LIMIT_PER_MINUTE,
     timeWindow: '1 minute',
     allowList: (request) => !request.url.startsWith('/api/'),
     errorResponseBuilder: () =>

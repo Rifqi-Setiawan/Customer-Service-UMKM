@@ -7,6 +7,8 @@ export const eventEnvelopeSchema = z.object({
   type: z.string().regex(/^[a-z_]+\.[a-z_]+$/),
   occurredAt: z.iso.datetime(),
   data: z.unknown(),
+  /** Konteks W3C trace, supaya satu trace menyambung dari pembuat event ke penerimanya. */
+  traceparent: z.string().optional(),
 });
 
 export const productUpdatedSchema = productSchema;

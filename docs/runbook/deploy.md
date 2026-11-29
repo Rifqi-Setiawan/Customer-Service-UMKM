@@ -40,3 +40,27 @@ docker compose -f compose.prod.yml logs --tail 100
 
 Dengan variabel di atas: `docker compose -f compose.prod.yml down`. Hanya proyek `toko-kue`
 yang terpengaruh.
+
+## Variabel di `.env` server
+
+Dibuat saat pemasangan: password database, `INTERNAL_TOKEN`, `SESSION_SECRET`.
+Diisi pemilik:
+
+- `OWNER_USERNAME`, `OWNER_PASSWORD` (12+ karakter): akun pemilik dashboard. Tanpa ini hanya ada akun demo.
+- `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_DAILY_TOKEN_LIMIT`: asisten. Tanpa ini semua chat
+  diteruskan ke penjual.
+- `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`: tujuan telemetri (opsional).
+
+Setelah mengubah `.env`, deploy ulang tag yang sama: `toko-kue-deploy <sha aktif>`.
+
+## Backup dan restore
+
+Timer harian menjalankan `backup.sh` (retensi 7 hari). Periksa dengan `restore-check.sh`, yang
+memulihkan backup terbaru ke database sementara lalu menghapusnya. Memulihkan sungguhan:
+
+```sh
+docker exec -i <postgres> pg_restore -U postgres --clean --if-exists -d <database> < <file>.dump
+```
+
+Hentikan service pemilik database itu dulu. Backup masih di disk yang sama dengan database; salinan di
+luar server belum ada.

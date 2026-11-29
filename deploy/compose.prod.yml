@@ -34,6 +34,8 @@ services:
       ORDER_URL: http://order:3000
       CHAT_URL: http://chat:3000
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
       SESSION_SECRET: ${SESSION_SECRET:?}
       # Kosong = hanya akun penjual demo. Kata sandi minimal 12 karakter.
       OWNER_USERNAME: ${OWNER_USERNAME:-}
@@ -50,6 +52,8 @@ services:
     environment: &catalog-env
       DATABASE_URL: postgres://catalog:${CATALOG_DB_PASSWORD:?}@postgres:5432/catalog
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
       SEED_DEMO: 'true'
       NATS_URL: nats://nats:4222
     depends_on:
@@ -64,6 +68,8 @@ services:
       NATS_URL: nats://nats:4222
       CATALOG_URL: http://catalog:3000
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
     depends_on:
       order-migrate: { condition: service_completed_successfully }
       catalog: { condition: service_healthy }
@@ -88,6 +94,8 @@ services:
       NATS_URL: nats://nats:4222
       AI_URL: http://ai:3000
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
     depends_on:
       chat-migrate: { condition: service_completed_successfully }
       nats: { condition: service_healthy }
@@ -112,6 +120,8 @@ services:
       CATALOG_URL: http://catalog:3000
       ORDER_URL: http://order:3000
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
       # Kosong = asisten nonaktif, semua chat diteruskan ke penjual.
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
