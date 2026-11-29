@@ -4,6 +4,8 @@ name: toko-kue
 x-service: &service
   restart: unless-stopped
   init: true
+  # Lebih lama dari batas shutdown aplikasi (10 detik), supaya SIGKILL tidak mendahuluinya.
+  stop_grace_period: 15s
   read_only: true
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
