@@ -3,6 +3,8 @@
 AI-assisted customer service for a **fictional** pre-order bakery, built as a TypeScript
 microservices learning project.
 
+Live health check: <https://kue.rifqisetiawan.my.id/health/ready>
+
 ## Requirements
 
 Node.js 24+, pnpm 12, and [gitleaks](https://github.com/gitleaks/gitleaks) on `PATH`
