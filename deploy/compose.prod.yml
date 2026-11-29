@@ -70,6 +70,58 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  chat:
+    <<: *service
+    image: ${IMAGE_PREFIX:?}-chat:${TAG:?}
+    environment: &chat-env
+      DATABASE_URL: postgres://chat:${CHAT_DB_PASSWORD:?}@postgres:5432/chat
+      NATS_URL: nats://nats:4222
+      AI_URL: http://ai:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+    depends_on:
+      chat-migrate: { condition: service_completed_successfully }
+      nats: { condition: service_healthy }
+
+  chat-migrate:
+    image: ${IMAGE_PREFIX:?}-chat:${TAG:?}
+    command: ['node', 'dist/migrate.js']
+    environment: *chat-env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  ai:
+    <<: *service
+    image: ${IMAGE_PREFIX:?}-ai:${TAG:?}
+    environment: &ai-env
+      DATABASE_URL: postgres://ai:${AI_DB_PASSWORD:?}@postgres:5432/ai
+      NATS_URL: nats://nats:4222
+      CATALOG_URL: http://catalog:3000
+      ORDER_URL: http://order:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+      # Kosong = asisten nonaktif, semua chat diteruskan ke penjual.
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_DAILY_TOKEN_LIMIT: ${LLM_DAILY_TOKEN_LIMIT:-300000}
+    depends_on:
+      ai-migrate: { condition: service_completed_successfully }
+      nats: { condition: service_healthy }
+
+  ai-migrate:
+    image: ${IMAGE_PREFIX:?}-ai:${TAG:?}
+    command: ['node', 'dist/migrate.js']
+    environment: *ai-env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    depends_on:
+      postgres: { condition: service_healthy }
+
   nats:
     image: nats:2-alpine
     restart: unless-stopped

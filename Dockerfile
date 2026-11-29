@@ -1,4 +1,4 @@
-# Satu Dockerfile untuk semua service: --build-arg SERVICE=gateway|catalog|order
+# Satu Dockerfile untuk semua service: --build-arg SERVICE=gateway|catalog|order|chat|ai
 FROM node:24-alpine AS build
 WORKDIR /repo
 ARG SERVICE

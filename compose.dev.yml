@@ -55,6 +55,48 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  chat:
+    <<: *service
+    build: { context: ., args: { SERVICE: chat } }
+    environment: &chat-env
+      DATABASE_URL: postgres://chat:local-dev-only@postgres:5432/chat
+      NATS_URL: nats://nats:4222
+      AI_URL: http://ai:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-local-dev-internal-token}
+    depends_on:
+      chat-migrate: { condition: service_completed_successfully }
+      nats: { condition: service_healthy }
+
+  chat-migrate:
+    build: { context: ., args: { SERVICE: chat } }
+    command: ['node', 'dist/migrate.js']
+    environment: *chat-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  ai:
+    <<: *service
+    build: { context: ., args: { SERVICE: ai } }
+    environment: &ai-env
+      DATABASE_URL: postgres://ai:local-dev-only@postgres:5432/ai
+      NATS_URL: nats://nats:4222
+      CATALOG_URL: http://catalog:3000
+      ORDER_URL: http://order:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-local-dev-internal-token}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+    depends_on:
+      ai-migrate: { condition: service_completed_successfully }
+      nats: { condition: service_healthy }
+
+  ai-migrate:
+    build: { context: ., args: { SERVICE: ai } }
+    command: ['node', 'dist/migrate.js']
+    environment: *ai-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
   catalog-migrate:
     build: { context: ., args: { SERVICE: catalog } }
     command: ['node', 'dist/migrate.js']

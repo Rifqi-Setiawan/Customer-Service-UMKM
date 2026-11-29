@@ -8,3 +8,4 @@ export * from './database.js';
 export * from './internal-auth.js';
 export * from './messaging.js';
 export * from './outbox.js';
+export * from './circuit-breaker.js';
