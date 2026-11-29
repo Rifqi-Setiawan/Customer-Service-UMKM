@@ -32,11 +32,12 @@ const required = {
   SESSION_SECRET: 's'.repeat(32),
 };
 
-function gateway(catalogUrl: string) {
+/** Batas probe longgar secara bawaan: runner CI yang dingin bisa lambat di sambungan pertama. */
+function gateway(catalogUrl: string, probeTimeoutMs = 3000) {
   const config = loadGatewayConfig({
     ...required,
     CATALOG_URL: catalogUrl,
-    PROBE_TIMEOUT_MS: '100',
+    PROBE_TIMEOUT_MS: String(probeTimeoutMs),
   });
   return buildApp({
     config,
@@ -75,7 +76,7 @@ describe('gateway readiness', () => {
   it('answers 503 quickly when catalog hangs', async () => {
     const url = await upstream(() => undefined);
     const started = Date.now();
-    const res = await gateway(url).inject('/health/ready');
+    const res = await gateway(url, 100).inject('/health/ready');
     expect(res.statusCode).toBe(503);
     expect(Date.now() - started).toBeLessThan(1000);
   });
