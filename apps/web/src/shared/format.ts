@@ -21,3 +21,18 @@ export const dateLabel = (iso: string): string =>
     day: 'numeric',
     month: 'long',
   });
+
+export const shortDate = (iso: string): string =>
+  new Date(`${iso}T00:00:00+07:00`).toLocaleDateString('id-ID', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+
+/** Jam untuk hari ini, tanggal pendek untuk hari lain. */
+export const timeLabel = (iso: string, now: Date = new Date()): string => {
+  const date = new Date(iso);
+  return date.toDateString() === now.toDateString()
+    ? date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+    : date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+};
