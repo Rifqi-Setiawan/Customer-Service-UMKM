@@ -27,6 +27,9 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const url = new URL(adminUrl);
   url.pathname = `/${name}`;
   const pool = createPool(url.toString());
+  // DROP ... WITH (FORCE) bisa memutus sambungan yang sedang ditutup pool.end(); error itu
+  // diharapkan saat membongkar tes, jadi jangan biarkan menjadi uncaught exception.
+  pool.on('error', () => undefined);
   return {
     pool,
     url: url.toString(),
