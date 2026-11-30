@@ -1,6 +1,7 @@
 import type { Conversation } from '@toko/contracts';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api, listen, type ChatMessage } from '../shared/api.js';
+import { RichText } from '../shared/RichText.js';
 
 type Row = Conversation & { lastMessage: string | null };
 
@@ -74,7 +75,7 @@ export function ConversationsTab() {
                 className={`bubble ${m.role === 'buyer' ? 'bot' : m.role === 'seller' ? 'buyer' : m.role}`}
               >
                 <span className="who">{m.role}</span>
-                <p>{m.content}</p>
+                <RichText text={m.content} />
               </div>
             ))}
           </div>

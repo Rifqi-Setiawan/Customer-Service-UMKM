@@ -160,7 +160,16 @@ a {
 }
 .bubble p {
   margin: 0;
-  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bubble p + p,
+.bubble p + ul,
+.bubble ul + p {
+  margin-top: 6px;
+}
+.bubble ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
 }
 .bubble.buyer {
   align-self: flex-end;

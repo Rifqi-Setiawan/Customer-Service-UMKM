@@ -2,6 +2,7 @@ import type { ProductDto } from '@toko/contracts';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, listen, sendChat, type ChatMessage } from '../shared/api.js';
 import { rupiah } from '../shared/format.js';
+import { RichText } from '../shared/RichText.js';
 import { DraftCard } from './DraftCard.js';
 
 type Product = Pick<ProductDto, 'id' | 'name' | 'priceRupiah' | 'kind' | 'leadDays'>;
@@ -96,13 +97,13 @@ export function BuyerPage() {
           {messages.map((m) => (
             <div key={m.id} className={`bubble ${m.role}`}>
               {m.role === 'seller' && <span className="who">Penjual</span>}
-              <p>{m.content}</p>
+              <RichText text={m.content} />
               {m.draftOrderId && <DraftCard orderId={m.draftOrderId} version={orderVersion} />}
             </div>
           ))}
           {streaming !== null && (
             <div className="bubble bot pending">
-              <p>{streaming || 'Mengetik…'}</p>
+              {streaming ? <RichText text={streaming} /> : <p>Mengetik…</p>}
             </div>
           )}
           <div ref={bottom} />
