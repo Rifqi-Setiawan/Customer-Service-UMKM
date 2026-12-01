@@ -4,7 +4,9 @@ import type { Logger } from '@toko/platform';
 import makeWASocket, {
   Browsers,
   DisconnectReason,
+  fetchLatestWaWebVersion,
   useMultiFileAuthState,
+  type WAVersion,
   type WAMessage,
   type WASocket,
 } from 'baileys';
@@ -75,16 +77,42 @@ export class BaileysTransport implements Messenger {
     if (existsSync(join(this.authDir, 'creds.json'))) await this.connect();
   }
 
+  /**
+   * WhatsApp menolak (405) versi WhatsApp Web yang dianggap usang, dan versi bawaan Baileys cepat
+   * tertinggal. Versi terbaru diambil dari WhatsApp; bila gagal, pakai bawaan library.
+   */
+  private async latestVersion(): Promise<WAVersion | undefined> {
+    try {
+      const { version } = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10_000) });
+      return version;
+    } catch (error) {
+      this.options.logger.warn({ err: error }, 'could not fetch the WhatsApp Web version');
+      return undefined;
+    }
+  }
+
   async connect(): Promise<void> {
-    if (this.socket) return;
+    if (this.socket || this.state === 'connecting') return;
     clearTimeout(this.reconnectTimer);
     this.stopped = false;
     this.state = 'connecting';
     this.qr = null;
-    const { state: auth, saveCreds } = await useMultiFileAuthState(this.authDir);
+    let session: Awaited<ReturnType<typeof useMultiFileAuthState>>;
+    let version: WAVersion | undefined;
+    try {
+      [session, version] = await Promise.all([
+        useMultiFileAuthState(this.authDir),
+        this.latestVersion(),
+      ]);
+    } catch (error) {
+      this.state = 'disconnected';
+      throw error;
+    }
+    const { state: auth, saveCreds } = session;
     const log = this.options.logger;
     const socket = makeWASocket({
       auth,
+      ...(version ? { version } : {}),
       // Log Baileys bisa memuat isi pesan dan kunci sesi; jangan diteruskan.
       logger: log.child({ module: 'baileys' }, { level: 'silent' }),
       browser: Browsers.ubuntu('Dapur Manis'),
@@ -133,6 +161,7 @@ export class BaileysTransport implements Messenger {
         this.qr = null;
         const status = (lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)
           ?.output?.statusCode;
+        log.info({ status }, 'whatsapp connection closed');
         if (status === DisconnectReason.loggedOut) {
           this.state = 'logged_out';
           rmSync(this.authDir, { recursive: true, force: true });
