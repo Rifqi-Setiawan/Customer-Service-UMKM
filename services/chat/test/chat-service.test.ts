@@ -25,7 +25,17 @@ const assistant: AssistantGateway = {
 const buyer = 'buyer-0000-0001';
 const send = (text: string, who = buyer) => chat.send(who, text, () => undefined);
 const outbox = async () =>
-  (await db.pool.query<{ type: string }>("SELECT envelope->>'type' AS type FROM outbox")).rows;
+  (
+    await db.pool.query<{ type: string }>(
+      "SELECT envelope->>'type' AS type FROM outbox WHERE envelope->>'type' <> 'chat.message_posted'",
+    )
+  ).rows;
+const posted = async () =>
+  (
+    await db.pool.query<{ data: { buyerId: string; message: ChatMessage } }>(
+      "SELECT envelope->'data' AS data FROM outbox WHERE envelope->>'type' = 'chat.message_posted' ORDER BY seq",
+    )
+  ).rows.map((r) => r.data);
 
 beforeAll(async () => {
   db = await createTestDatabase();
@@ -127,6 +137,28 @@ describe('chat', () => {
     await send('halo');
     const mine = await chat.listForSeller(buyer);
     expect(mine.map((c) => c.buyerId)).toEqual([buyer]);
+  });
+
+  it('publishes every stored message with its buyer, for other channels', async () => {
+    await send('halo');
+    const [conversation] = await chat.listForSeller();
+    if (!conversation) throw new Error('conversation missing');
+    await chat.sellerSend(conversation.id, 'Siap kak');
+    await chat.onOrderEvent(
+      newEvent('order.paid', {
+        orderId: '00000000-0000-4000-8000-0000000000aa',
+        code: 'K0009',
+        buyerId: buyer,
+        status: 'confirmed',
+        releaseStock: true,
+      }),
+    );
+    expect((await posted()).map((p) => [p.buyerId, p.message.role, p.message.content])).toEqual([
+      [buyer, 'buyer', 'halo'],
+      [buyer, 'bot', 'Halo!'],
+      [buyer, 'seller', 'Siap kak'],
+      [buyer, 'system', 'Pembayaran pesanan K0009 diterima. Terima kasih!'],
+    ]);
   });
 
   it('keeps buyers apart', async () => {

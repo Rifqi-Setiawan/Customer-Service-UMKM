@@ -1173,6 +1173,100 @@ button.conversation.active {
   background: var(--bad);
 }
 
+/* ----- WhatsApp ----- */
+.wa-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+.wa-card,
+.wa-help {
+  padding: 18px;
+}
+.wa-help h2 {
+  font-size: 1.05rem;
+}
+.wa-help ul {
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+.wa-help code {
+  font-size: 0.82rem;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+.wa-link {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.wa-qr {
+  display: grid;
+  place-items: center;
+  width: 260px;
+  height: 260px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  text-align: center;
+  padding: 12px;
+}
+.wa-qr img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.wa-steps {
+  flex: 1;
+  min-width: 200px;
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  margin: 0;
+}
+.wa-connected {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.wa-connected p {
+  margin: 4px 0 0;
+}
+.wa-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  flex: none;
+}
+.wa-actions {
+  justify-content: flex-start;
+  margin-top: 16px;
+}
+.pill.wa-state-connected {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.pill.wa-state-qr,
+.pill.wa-state-connecting {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+@media (max-width: 1100px) {
+  .wa-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ===== Responsif ===== */
 @media (max-width: 1100px) {
   .orders-grid {

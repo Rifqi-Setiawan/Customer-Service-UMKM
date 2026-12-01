@@ -29,3 +29,14 @@ export const sendChunkSchema = z.discriminatedUnion('type', [
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type Conversation = z.infer<typeof conversationSchema>;
 export type SendChunk = z.infer<typeof sendChunkSchema>;
+
+/**
+ * Terbit untuk setiap pesan yang tersimpan, supaya kanal lain (misalnya WhatsApp) bisa
+ * meneruskannya ke pembeli. Penerima memilih sendiri pesan mana yang relevan.
+ */
+export const CHAT_MESSAGE_POSTED = 'chat.message_posted';
+export const chatMessagePostedSchema = z.object({
+  buyerId: z.string(),
+  message: chatMessageSchema,
+});
+export type ChatMessagePosted = z.infer<typeof chatMessagePostedSchema>;

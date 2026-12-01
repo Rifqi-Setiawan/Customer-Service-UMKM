@@ -91,6 +91,9 @@ export function buildApp(options: {
     catalog: createUpstream(config.CATALOG_URL, config.INTERNAL_TOKEN),
     order: createUpstream(config.ORDER_URL, config.INTERNAL_TOKEN),
     chat: createUpstream(config.CHAT_URL, config.INTERNAL_TOKEN),
+    whatsapp: config.WHATSAPP_URL
+      ? createUpstream(config.WHATSAPP_URL, config.INTERNAL_TOKEN)
+      : null,
   };
   const track = trackOpenStreams(app);
   // Halaman web memberi cookie pembeli lebih dulu, supaya panggilan API paralel saat halaman dimuat

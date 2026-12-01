@@ -13,6 +13,9 @@ RUN if [ "$SERVICE" = "gateway" ]; then pnpm --filter @toko/web build && cp -r a
 
 FROM node:24-alpine
 ARG APP_VERSION=dev
+ARG SERVICE
+# Volume baru mewarisi pemilik folder ini, jadi user node bisa menulis sesi WhatsApp.
+RUN if [ "$SERVICE" = "whatsapp" ]; then mkdir -p /data && chown node:node /data; fi
 ENV NODE_ENV=production APP_VERSION=${APP_VERSION} WEB_ROOT=/app/public
 WORKDIR /app
 COPY --from=build /out ./

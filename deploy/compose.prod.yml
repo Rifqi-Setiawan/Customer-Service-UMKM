@@ -33,6 +33,7 @@ services:
       CATALOG_URL: http://catalog:3000
       ORDER_URL: http://order:3000
       CHAT_URL: http://chat:3000
+      WHATSAPP_URL: http://whatsapp:3000
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
@@ -45,6 +46,24 @@ services:
       catalog: { condition: service_healthy }
       order: { condition: service_healthy }
       chat: { condition: service_healthy }
+
+  # Kanal WhatsApp (Baileys). Ditautkan pemilik lewat QR di dashboard; sesi disimpan di volume.
+  whatsapp:
+    <<: *service
+    image: ${IMAGE_PREFIX:?}-whatsapp:${TAG:?}
+    environment:
+      NATS_URL: nats://nats:4222
+      CHAT_URL: http://chat:3000
+      ORDER_URL: http://order:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      STATE_DIR: /data
+    volumes: ['whatsapp-data:/data']
+    depends_on:
+      chat: { condition: service_healthy }
+      order: { condition: service_healthy }
+      nats: { condition: service_healthy }
 
   catalog:
     <<: *service
@@ -202,3 +221,4 @@ services:
 volumes:
   postgres-data:
   nats-data:
+  whatsapp-data:

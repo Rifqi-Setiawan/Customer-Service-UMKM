@@ -1,10 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { orderEventSchema, type ChatMessage, type EventEnvelope } from '@toko/contracts';
+import {
+  CHAT_MESSAGE_POSTED,
+  orderEventSchema,
+  type ChatMessage,
+  type ChatMessagePosted,
+  type EventEnvelope,
+} from '@toko/contracts';
 import { newEvent } from '@toko/platform';
 import { ChatError } from '../domain/errors.js';
 import { orderNotice } from '../domain/order-notice.js';
 import type { AssistantAnswer, AssistantGateway } from './ports/assistant-gateway.js';
-import type { ChatRepository, StoredMessage } from './ports/chat-repository.js';
+import type { ChatRepository, StoredConversation, StoredMessage } from './ports/chat-repository.js';
 
 const HISTORY = 20;
 const PER_MINUTE = 6;
@@ -37,23 +43,30 @@ export function createChatService(deps: {
 }) {
   const { repository, assistant, live, clock } = deps;
 
+  const posted = (conversation: Pick<StoredConversation, 'buyerId'>, stored: StoredMessage) =>
+    newEvent(
+      CHAT_MESSAGE_POSTED,
+      { buyerId: conversation.buyerId, message: toChatMessage(stored) } satisfies ChatMessagePosted,
+      stored.createdAt,
+    );
+
   async function post(
-    conversationId: string,
+    conversation: Pick<StoredConversation, 'id' | 'buyerId'>,
     role: StoredMessage['role'],
     content: string,
     draftOrderId: string | null = null,
   ): Promise<ChatMessage> {
     const stored: StoredMessage = {
       id: randomUUID(),
-      conversationId,
+      conversationId: conversation.id,
       role,
       content,
       draftOrderId,
       createdAt: clock(),
     };
-    await repository.addMessage(stored);
+    await repository.addMessage(stored, posted(conversation, stored));
     const message = toChatMessage(stored);
-    live.publish(conversationId, message);
+    live.publish(conversation.id, message);
     return message;
   }
 
@@ -99,7 +112,7 @@ export function createChatService(deps: {
         throw new ChatError('RATE_LIMITED', 'Terlalu banyak pesan, tunggu sebentar ya');
       }
 
-      const question = await post(conversation.id, 'buyer', text);
+      const question = await post(conversation, 'buyer', text);
       onBuyerMessage(question);
       if (conversation.mode === 'human') return null;
 
@@ -113,7 +126,7 @@ export function createChatService(deps: {
         answer = UNREACHABLE;
         onDelta(answer.text);
       }
-      const reply = await post(conversation.id, 'bot', answer.text, answer.draftOrderId);
+      const reply = await post(conversation, 'bot', answer.text, answer.draftOrderId);
       if (answer.handoff) await handOff(conversation.id, buyerId);
       return reply;
     },
@@ -127,12 +140,13 @@ export function createChatService(deps: {
     },
 
     async sellerSend(conversationId: string, text: string): Promise<ChatMessage> {
-      if (!(await repository.find(conversationId))) {
+      const conversation = await repository.find(conversationId);
+      if (!conversation) {
         throw new ChatError('CONVERSATION_NOT_FOUND', 'Percakapan tidak ada');
       }
       // Penjual yang membalas otomatis mengambil alih, supaya bot tidak menyela.
       await repository.setMode(conversationId, 'human', clock());
-      return post(conversationId, 'seller', text);
+      return post(conversation, 'seller', text);
     },
 
     async setMode(conversationId: string, mode: 'bot' | 'human'): Promise<void> {
@@ -160,7 +174,7 @@ export function createChatService(deps: {
         draftOrderId: null,
         createdAt: clock(),
       };
-      if (await repository.addMessageOnce(event.id, stored)) {
+      if (await repository.addMessageOnce(event.id, stored, posted(conversation, stored))) {
         live.publish(conversation.id, toChatMessage(stored));
       }
     },

@@ -177,6 +177,25 @@ export function registerSellerRoutes(
       return res.status === 204 ? reply.send({ ok: true }) : relay(reply, res);
     });
 
+    /** Menautkan nomor WhatsApp toko lewat QR. Hanya pemilik. */
+    const whatsapp = (request: FastifyRequest) => {
+      allow(request, { type: 'manage_whatsapp' });
+      if (!up.whatsapp) {
+        throw new AppError('WHATSAPP_DISABLED', 'Kanal WhatsApp belum dipasang di server ini', 503);
+      }
+      return up.whatsapp;
+    };
+    routes.get('/api/seller/whatsapp', async (request, reply) =>
+      relay(reply, await whatsapp(request).call({ path: '/link' })),
+    );
+    routes.post('/api/seller/whatsapp/:action', async (request, reply) => {
+      const { action } = z.object({ action: z.enum(['connect', 'logout']) }).parse(request.params);
+      return relay(
+        reply,
+        await whatsapp(request).call({ path: `/link/${action}`, method: 'POST', body: {} }),
+      );
+    });
+
     routes.get('/api/seller/events', async (request, reply) => {
       const owner = request.seller?.role === 'owner';
       const buyerId = request.seller?.buyerId;

@@ -55,6 +55,7 @@ beforeAll(async () => {
     CATALOG_URL: base,
     ORDER_URL: base,
     CHAT_URL: base,
+    WHATSAPP_URL: base,
     INTERNAL_TOKEN: 'internal-token-for-tests',
     SESSION_SECRET: 's'.repeat(32),
     COOKIE_SECURE: 'false',
@@ -196,6 +197,37 @@ describe('seller API', () => {
     seen = [];
     await app.inject({ url: '/api/seller/orders', cookies });
     expect(seen[0]?.url).toContain(`buyerId=`);
+  });
+
+  it('lets only the owner link WhatsApp', async () => {
+    const owner = must(cookieOf(await login(OWNER_PASSWORD), 'seller_session')).value;
+    seen = [];
+    const status = await app.inject({
+      url: '/api/seller/whatsapp',
+      cookies: { seller_session: owner },
+    });
+    expect(status.statusCode).toBe(200);
+    const connect = await app.inject({
+      method: 'POST',
+      url: '/api/seller/whatsapp/connect',
+      headers: write,
+      cookies: { seller_session: owner },
+      payload: {},
+    });
+    expect(connect.statusCode).toBe(200);
+    expect(seen.map((s) => s.url)).toEqual(['/link', '/link/connect']);
+
+    const demo = await app.inject({
+      method: 'POST',
+      url: '/api/seller/demo',
+      headers: write,
+      payload: {},
+    });
+    const demoStatus = await app.inject({
+      url: '/api/seller/whatsapp',
+      cookies: { seller_session: must(cookieOf(demo, 'seller_session')).value },
+    });
+    expect(demoStatus.statusCode).toBe(403);
   });
 
   it('slows down password guessing', async () => {

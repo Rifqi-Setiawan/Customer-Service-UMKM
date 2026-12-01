@@ -5,3 +5,4 @@ packages:
 savePrefix: ''
 allowBuilds:
   protobufjs: false
+  baileys: false

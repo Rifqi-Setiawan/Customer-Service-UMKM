@@ -22,6 +22,7 @@ services:
       CATALOG_URL: http://catalog:3000
       ORDER_URL: http://order:3000
       CHAT_URL: http://chat:3000
+      WHATSAPP_URL: http://whatsapp:3000
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:-local-dev-internal-token}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       SESSION_SECRET: local-dev-session-secret-0123456789abcdef
@@ -34,6 +35,22 @@ services:
       catalog: { condition: service_healthy }
       order: { condition: service_healthy }
       chat: { condition: service_healthy }
+
+  whatsapp:
+    <<: *service
+    build: { context: ., args: { SERVICE: whatsapp } }
+    environment:
+      NATS_URL: nats://nats:4222
+      CHAT_URL: http://chat:3000
+      ORDER_URL: http://order:3000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-local-dev-internal-token}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      STATE_DIR: /data
+    volumes: ['whatsapp-data:/data']
+    depends_on:
+      chat: { condition: service_healthy }
+      order: { condition: service_healthy }
+      nats: { condition: service_healthy }
 
   catalog:
     <<: *service
@@ -159,3 +176,4 @@ services:
 volumes:
   postgres-data:
   nats-data:
+  whatsapp-data:

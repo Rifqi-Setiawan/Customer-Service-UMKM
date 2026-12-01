@@ -4,13 +4,15 @@ import { Icon, type IconName } from '../shared/Icon.js';
 import { ConversationsTab } from './ConversationsTab.js';
 import { OrdersTab } from './OrdersTab.js';
 import { ProductsTab } from './ProductsTab.js';
+import { WhatsAppTab } from './WhatsAppTab.js';
 
 type Role = 'owner' | 'demo';
-type Tab = 'orders' | 'chats' | 'products';
+type Tab = 'orders' | 'chats' | 'products' | 'whatsapp';
 const TABS: { key: Tab; label: string; icon: IconName; title: string }[] = [
   { key: 'orders', label: 'Pesanan', icon: 'orders', title: 'Pesanan' },
   { key: 'chats', label: 'Chat', icon: 'chat', title: 'Percakapan' },
   { key: 'products', label: 'Produk', icon: 'products', title: 'Produk & stok' },
+  { key: 'whatsapp', label: 'WhatsApp', icon: 'whatsapp', title: 'WhatsApp' },
 ];
 
 export function SellerPage() {
@@ -56,11 +58,6 @@ export function SellerPage() {
               <span>{t.label}</span>
             </button>
           ))}
-          <span className="side-soon" title="Segera hadir">
-            <Icon name="whatsapp" />
-            <span>WhatsApp</span>
-            <small>segera</small>
-          </span>
         </nav>
         <div className="side-foot">
           <a href="/" className="side-link">
@@ -96,6 +93,7 @@ export function SellerPage() {
           {tab === 'orders' && <OrdersTab />}
           {tab === 'chats' && <ConversationsTab />}
           {tab === 'products' && <ProductsTab canEdit={role === 'owner'} />}
+          {tab === 'whatsapp' && <WhatsAppTab canManage={role === 'owner'} />}
         </main>
       </div>
     </div>

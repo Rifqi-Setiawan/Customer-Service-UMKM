@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [gateway, catalog, order, chat, ai]
+        service: [gateway, catalog, order, chat, ai, whatsapp]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build --build-arg SERVICE=${{ matrix.service }} --build-arg APP_VERSION=${{ github.sha }} .
@@ -86,7 +86,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        service: [gateway, catalog, order, chat, ai]
+        service: [gateway, catalog, order, chat, ai, whatsapp]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build and push image

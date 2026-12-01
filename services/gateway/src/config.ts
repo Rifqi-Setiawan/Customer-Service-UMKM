@@ -11,6 +11,8 @@ const schema = z.object({
   CATALOG_URL: httpUrl,
   ORDER_URL: httpUrl,
   CHAT_URL: httpUrl,
+  /** Kosong = kanal WhatsApp tidak dipasang; menu WhatsApp di dashboard memberi tahu hal itu. */
+  WHATSAPP_URL: httpUrl.optional().catch(undefined),
   INTERNAL_TOKEN: z.string().min(16),
   /** Menandatangani cookie pembeli supaya id-nya tidak bisa dipalsukan. */
   SESSION_SECRET: z.string().min(32),

@@ -15,6 +15,8 @@ export interface Upstreams {
   catalog: Upstream;
   order: Upstream;
   chat: Upstream;
+  /** null bila kanal WhatsApp tidak dipasang. */
+  whatsapp: Upstream | null;
 }
 
 /** Id pembeli dari cookie bertanda tangan; dibuat baru bila tidak ada atau dipalsukan. */

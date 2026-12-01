@@ -14,8 +14,9 @@ const WHO: Record<ChatMessage['role'], string> = {
   system: 'Sistem',
 };
 
-/** Nama pendek yang stabil untuk pembeli anonim, misalnya "Pembeli 3F2A". */
-const buyerLabel = (buyerId: string) => `Pembeli ${buyerId.slice(-4).toUpperCase()}`;
+/** Nama pendek yang stabil untuk pembeli anonim, misalnya "Pembeli 3F2A" atau "WhatsApp 3F2A". */
+const buyerLabel = (buyerId: string) =>
+  `${buyerId.startsWith('wa-') ? 'WhatsApp' : 'Pembeli'} ${buyerId.slice(-4).toUpperCase()}`;
 
 export function ConversationsTab() {
   const [rows, setRows] = useState<Row[]>([]);

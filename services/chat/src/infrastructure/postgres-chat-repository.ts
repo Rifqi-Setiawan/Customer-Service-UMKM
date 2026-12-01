@@ -110,7 +110,13 @@ export function postgresChatRepository(pool: Pool): ChatRepository {
       );
       return r.rows[0]?.n ?? 0;
     },
-    addMessage: (message) => insertMessage(pool, message),
+    async addMessage(message, event) {
+      if (!event) return insertMessage(pool, message);
+      await inTransaction(pool, async (client) => {
+        await insertMessage(client, message);
+        await writeOutbox(client, [event]);
+      });
+    },
     async setMode(conversationId, mode, now, event) {
       await inTransaction(pool, async (client) => {
         await client.query('UPDATE conversations SET mode = $2, updated_at = $3 WHERE id = $1', [
@@ -121,7 +127,7 @@ export function postgresChatRepository(pool: Pool): ChatRepository {
         if (event) await writeOutbox(client, [event]);
       });
     },
-    addMessageOnce: (eventId, message) =>
+    addMessageOnce: (eventId, message, event) =>
       inTransaction(pool, async (client) => {
         const fresh = await client.query(
           'INSERT INTO processed_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING',
@@ -129,6 +135,7 @@ export function postgresChatRepository(pool: Pool): ChatRepository {
         );
         if (fresh.rowCount !== 1) return false;
         await insertMessage(client, message);
+        if (event) await writeOutbox(client, [event]);
         return true;
       }),
     deleteIdleBefore: (before) =>
