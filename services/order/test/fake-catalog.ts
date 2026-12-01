@@ -24,6 +24,7 @@ export class FakeCatalog implements CatalogGateway {
           priceRupiah: this.price,
           available: this.available,
           reason: null,
+          availableToday: null,
         },
       ],
     });

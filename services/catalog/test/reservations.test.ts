@@ -195,6 +195,16 @@ describe('administration', () => {
     expect(later.items.find((i) => i.productId === 'nastar')).toMatchObject({
       available: 0,
       reason: 'ONLY_TODAY',
+      availableToday: 3,
     });
+  });
+
+  it('says a sold-out ready product is sold out for any date, not just "today only"', async () => {
+    await catalog.setStock('nastar', 0);
+    for (const date of [TODAY, LATER]) {
+      expect(
+        (await catalog.availability(date)).items.find((i) => i.productId === 'nastar'),
+      ).toMatchObject({ available: 0, reason: 'SOLD_OUT', availableToday: 0 });
+    }
   });
 });

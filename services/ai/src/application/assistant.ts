@@ -7,6 +7,9 @@ import { createTools, type ToolContext } from './tools.js';
 
 export const MAX_ROUNDS = 4;
 const GIVE_UP_TEXT = 'Maaf, pertanyaan ini saya teruskan ke penjual ya, mohon ditunggu.';
+const ANSWER_NOW =
+  'Batas pemanggilan tool sudah habis. Jawab pembeli sekarang hanya dari hasil tool di atas, ' +
+  'tanpa memanggil tool lagi. Bila informasinya belum cukup, katakan dengan jujur.';
 
 export class BudgetExceeded extends Error {
   override readonly name = 'BudgetExceeded';
@@ -52,13 +55,20 @@ export function createAssistant(deps: {
         ...toLlmMessages(request.history),
       ];
 
-      for (let round = 0; round < MAX_ROUNDS; round += 1) {
+      // Putaran terakhir tanpa tool: model yang terus mencari (mis. produk pengganti) dipaksa
+      // menjawab dari yang sudah ia dapat, daripada pembeli langsung dioper ke penjual.
+      for (let round = 0; round <= MAX_ROUNDS; round += 1) {
         if ((await deps.usage.usedToday()) >= deps.dailyTokenLimit) {
           throw new BudgetExceeded('daily token budget used up');
         }
+        const last = round === MAX_ROUNDS;
+        if (last) messages.push({ role: 'system', content: ANSWER_NOW });
         let text = '';
         const calls: ToolCall[] = [];
-        for await (const event of deps.llm.stream({ messages, tools: tools.definitions })) {
+        for await (const event of deps.llm.stream({
+          messages,
+          tools: last ? [] : tools.definitions,
+        })) {
           if (event.type === 'text') {
             text += event.delta;
             onDelta(event.delta);
@@ -68,7 +78,8 @@ export function createAssistant(deps: {
             await deps.usage.record(event.tokens);
           }
         }
-        if (calls.length === 0) return { text, ...context.state };
+        if (last ? text.trim() !== '' : calls.length === 0) return { text, ...context.state };
+        if (last) break;
 
         messages.push({ role: 'assistant', content: text, toolCalls: calls });
         for (const call of calls) {
@@ -80,7 +91,7 @@ export function createAssistant(deps: {
           });
         }
       }
-      // Model terus memanggil tool tanpa menjawab: lebih baik serahkan ke manusia.
+      // Model tetap tidak menjawab: lebih baik serahkan ke manusia.
       onDelta(GIVE_UP_TEXT);
       return { text: GIVE_UP_TEXT, handoff: true, draftOrderId: context.state.draftOrderId };
     },

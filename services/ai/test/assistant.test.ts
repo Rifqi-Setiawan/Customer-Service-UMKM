@@ -18,6 +18,7 @@ class FakeShop implements ShopGateway {
           priceRupiah: 70_000,
           available: 5,
           reason: null,
+          availableToday: null,
         },
       ],
     });
@@ -130,6 +131,16 @@ describe('assistant', () => {
     const result = await assistant.reply(ask('?'), () => undefined);
     expect(llm.requests.length).toBeLessThanOrEqual(5);
     expect(result.handoff).toBe(true);
+  });
+
+  it('makes the model answer without tools after the last tool round', async () => {
+    const loop = Array.from({ length: 4 }, () => [call('searchProducts', { query: 'x' })]);
+    const { assistant, llm } = setup([...loop, [text('Putri salju sedang habis, Kak.')]]);
+    const result = await assistant.reply(ask('putri salju besok?'), () => undefined);
+    expect(result).toMatchObject({ text: 'Putri salju sedang habis, Kak.', handoff: false });
+    const final = llm.requests.at(-1);
+    expect(final?.tools).toEqual([]);
+    expect(final?.messages.at(-1)).toMatchObject({ role: 'system' });
   });
 
   it('refuses to call the model once the daily budget is used up', async () => {

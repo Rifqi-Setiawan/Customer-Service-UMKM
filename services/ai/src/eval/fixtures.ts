@@ -13,7 +13,20 @@ const PRODUCTS = [
   ],
   ['lapis-legit', 'Lapis Legit', 275_000, 'preorder', 3, 'Tahan 7 hari.'],
   ['nastar', 'Nastar Nanas', 95_000, 'ready', 0, 'Toples 500 gram.'],
+  ['putri-salju', 'Putri Salju', 85_000, 'ready', 0, 'Toples 500 gram.'],
 ] as const;
+
+const TODAY = '2026-11-29';
+/** Stok hari ini untuk produk siap: nastar masih ada, putri salju habis. */
+const READY_STOCK: Record<string, number> = { nastar: 4, 'putri-salju': 0 };
+
+function availabilityOf(kind: 'ready' | 'preorder', productId: string, date: string) {
+  if (kind === 'preorder') return { available: 5, reason: null, availableToday: null };
+  const stock = READY_STOCK[productId] ?? 0;
+  if (stock === 0) return { available: 0, reason: 'SOLD_OUT' as const, availableToday: 0 };
+  if (date !== TODAY) return { available: 0, reason: 'ONLY_TODAY' as const, availableToday: stock };
+  return { available: stock, reason: null, availableToday: stock };
+}
 
 export const fixtureShop: ShopGateway = {
   products: () =>
@@ -37,8 +50,7 @@ export const fixtureShop: ShopGateway = {
         name,
         priceRupiah,
         kind,
-        available: kind === 'ready' ? (date === '2026-11-29' ? 4 : 0) : 5,
-        reason: kind === 'ready' && date !== '2026-11-29' ? ('ONLY_TODAY' as const) : null,
+        ...availabilityOf(kind, productId, date),
       })),
     }),
   createDraft: (_buyerId, request) =>

@@ -18,6 +18,8 @@ export interface AvailabilityItem {
   priceRupiah: number;
   available: number;
   reason: 'ONLY_TODAY' | 'LEAD_TIME' | 'SOLD_OUT' | null;
+  /** Produk siap: sisa stok hari ini, apa pun tanggal yang ditanya. Pre-order: null. */
+  availableToday: number | null;
 }
 
 /** Dilempar untuk membatalkan transaksi saat salah satu item tidak cukup. */
@@ -167,18 +169,31 @@ export function createCatalogService(deps: { repository: CatalogRepository; cloc
             kind: p.kind,
             priceRupiah: p.priceRupiah,
           };
-          if (p.kind === 'ready' && date !== today) {
-            return { ...base, available: 0, reason: 'ONLY_TODAY' };
+          if (p.kind === 'ready') {
+            const stock = Math.max(0, p.stockOnHand - p.stockReserved);
+            // Produk siap yang habis tidak bisa didapat di tanggal mana pun, jadi "habis" lebih
+            // penting daripada "hanya hari ini"; pembeli tidak perlu dioper ke hari ini dulu.
+            if (stock === 0)
+              return { ...base, available: 0, reason: 'SOLD_OUT', availableToday: 0 };
+            if (date !== today) {
+              return { ...base, available: 0, reason: 'ONLY_TODAY', availableToday: stock };
+            }
+            return { ...base, available: stock, reason: null, availableToday: stock };
           }
-          if (p.kind === 'preorder' && date < addDays(today, p.leadDays)) {
-            return { ...base, available: 0, reason: 'LEAD_TIME' };
+          if (date < addDays(today, p.leadDays)) {
+            return { ...base, available: 0, reason: 'LEAD_TIME', availableToday: null };
           }
           const slot = capacity.get(p.id);
-          const available =
-            p.kind === 'ready'
-              ? p.stockOnHand - p.stockReserved
-              : (slot?.capacity ?? p.dailyCapacity) - (slot?.reserved ?? 0);
-          return { ...base, available, reason: available > 0 ? null : 'SOLD_OUT' };
+          const available = Math.max(
+            0,
+            (slot?.capacity ?? p.dailyCapacity) - (slot?.reserved ?? 0),
+          );
+          return {
+            ...base,
+            available,
+            reason: available > 0 ? null : 'SOLD_OUT',
+            availableToday: null,
+          };
         });
       return { date, items };
     },

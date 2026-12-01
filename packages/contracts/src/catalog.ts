@@ -29,6 +29,8 @@ export const availabilitySchema = z.object({
       priceRupiah: z.number().int(),
       available: z.number().int().min(0),
       reason: z.enum(['ONLY_TODAY', 'LEAD_TIME', 'SOLD_OUT']).nullable(),
+      /** Produk siap: sisa stok hari ini, apa pun tanggal yang ditanya. Pre-order: null. */
+      availableToday: z.number().int().min(0).nullable(),
     }),
   ),
 });
