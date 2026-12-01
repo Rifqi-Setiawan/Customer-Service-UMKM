@@ -6,3 +6,5 @@ savePrefix: ''
 allowBuilds:
   protobufjs: false
   baileys: false
+overrides:
+  cross-spawn: 7.1.0
