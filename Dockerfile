@@ -1,5 +1,5 @@
 # Satu Dockerfile untuk semua service: --build-arg SERVICE=gateway|catalog|order|chat|ai
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /repo
 ARG SERVICE
 ENV HUSKY=0
@@ -11,7 +11,7 @@ RUN pnpm --filter="@toko/${SERVICE}" deploy --prod --legacy /out
 # Gateway sekaligus menyajikan aplikasi web.
 RUN if [ "$SERVICE" = "gateway" ]; then pnpm --filter @toko/web build && cp -r apps/web/dist /out/public; fi
 
-FROM node:24-alpine
+FROM node:25-alpine
 ARG APP_VERSION=dev
 ARG SERVICE
 # Volume baru mewarisi pemilik folder ini, jadi user node bisa menulis sesi WhatsApp.
